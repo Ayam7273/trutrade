@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { ShoppingCart } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { groupCartByStore } from '../lib/marketplace';
 import CartItemRow from '../components/marketplace/CartItemRow.jsx';
@@ -9,12 +8,20 @@ import EmptyState from '../components/marketplace/EmptyState.jsx';
 import styles from './Cart.module.css';
 
 export default function Cart() {
-  const { profile } = useAuth();
-  const { items, loading, updateQuantity, removeItem } = useCart();
+  const { items, loading, isBuyer, updateQuantity, removeItem } = useCart();
 
-  const isVerifiedBuyer = profile?.verification_status === 'verified' && profile?.role === 'buyer';
+  if (isBuyer && loading && items.length === 0) {
+    return (
+      <main className={styles.page}>
+        <div className={styles.container}>
+          <h1 className={styles.title}>Your Cart</h1>
+          <p className={styles.subtitle} role="status">Loading your cart…</p>
+        </div>
+      </main>
+    );
+  }
 
-  if (!isVerifiedBuyer || items.length === 0) {
+  if (!isBuyer || items.length === 0) {
     return (
       <main className={styles.page}>
         <div className={styles.container}>
@@ -46,28 +53,21 @@ export default function Cart() {
 
         <div className={styles.layout}>
           <div className={styles.items}>
-            {groups.map((group) => {
-              const storeItems = group.items;
-              const hasUnavailable = storeItems.some(
-                (item) => !item.products || item.products.status !== 'active'
-              );
-
-              return (
-                <div key={group.store?.id ?? 'unknown'} className={styles.group}>
-                  {multipleStores && group.store?.name ? (
-                    <h2 className={styles.storeName}>{group.store.name}</h2>
-                  ) : null}
-                  {storeItems.map((item) => (
-                    <CartItemRow
-                      key={item.id}
-                      item={item}
-                      onQuantityChange={updateQuantity}
-                      onRemove={removeItem}
-                    />
-                  ))}
-                </div>
-              );
-            })}
+            {groups.map((group) => (
+              <div key={group.store?.id ?? 'unknown'} className={styles.group}>
+                {multipleStores && group.store?.name ? (
+                  <h2 className={styles.storeName}>{group.store.name}</h2>
+                ) : null}
+                {group.items.map((item) => (
+                  <CartItemRow
+                    key={item.id}
+                    item={item}
+                    onQuantityChange={updateQuantity}
+                    onRemove={removeItem}
+                  />
+                ))}
+              </div>
+            ))}
           </div>
 
           <aside className={styles.sidebar}>

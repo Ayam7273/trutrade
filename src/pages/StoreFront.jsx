@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { MessageCircle, Heart, Check, BadgeCheck } from 'lucide-react';
-import { useGatedAction } from '../contexts/VerifyPromptContext';
-import { useCanInteract } from '../contexts/VerifyPromptContext';
+import { useGatedAction, useCanInteract } from '../contexts/VerifyPromptContext';
 import { useCart } from '../contexts/CartContext';
 import { fetchStoreBySlug, fetchStoreProducts, fetchMyFavourites, addFavourite, removeFavourite } from '../lib/marketplaceApi';
-import { productState } from '../lib/products';
 import Avatar from '../components/dashboard/Avatar.jsx';
 import ProductCard from '../components/marketplace/ProductCard.jsx';
 import ProductDetailsModal from '../components/marketplace/ProductDetailsModal.jsx';
@@ -15,7 +13,7 @@ import styles from './StoreFront.module.css';
 export default function StoreFront() {
   const { slug } = useParams();
   const gate = useGatedAction();
-  const { verified } = useCanInteract();
+  const { signedIn } = useCanInteract();
   const { addToCart } = useCart();
 
   const [store, setStore] = useState(null);
@@ -46,9 +44,9 @@ export default function StoreFront() {
   }, [slug]);
 
   useEffect(() => {
-    if (!verified || !store) return;
+    if (!signedIn || !store) return;
     fetchMyFavourites().then((favs) => setIsFavourited(favs.has(store.id))).catch(() => {});
-  }, [verified, store]);
+  }, [signedIn, store]);
 
   async function toggleFavourite() {
     if (!store) return;

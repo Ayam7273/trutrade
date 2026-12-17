@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext.jsx';
 import { VerifyPromptProvider } from './contexts/VerifyPromptContext.jsx';
@@ -11,6 +12,8 @@ import Services from './pages/Services.jsx';
 import Store from './pages/Store.jsx';
 import Contact from './pages/Contact.jsx';
 import Blog from './pages/Blog.jsx';
+import Legal from './pages/Legal.jsx';
+import { privacyContent, refundsContent, termsContent } from './data/legalContent';
 import Login from './pages/Login.jsx';
 import SignUp from './pages/SignUp.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
@@ -19,23 +22,25 @@ import Verify from './pages/Verify.jsx';
 import Marketplace from './pages/Marketplace.jsx';
 import StoreFront from './pages/StoreFront.jsx';
 import Cart from './pages/Cart.jsx';
-import CheckoutPlaceholder from './pages/CheckoutPlaceholder.jsx';
+import Checkout from './pages/Checkout.jsx';
 import DashboardLayout from './components/dashboard/DashboardLayout.jsx';
-import DashboardOverview from './pages/dashboard/DashboardOverview.jsx';
-import DashboardProducts from './pages/dashboard/DashboardProducts.jsx';
-import DashboardProductNew from './pages/dashboard/DashboardProductNew.jsx';
-import DashboardProductEdit from './pages/dashboard/DashboardProductEdit.jsx';
-import DashboardStore from './pages/dashboard/DashboardStore.jsx';
-import DashboardStoreEdit from './pages/dashboard/DashboardStoreEdit.jsx';
-import DashboardOrders from './pages/dashboard/DashboardOrders.jsx';
-import DashboardOrderDetail from './pages/dashboard/DashboardOrderDetail.jsx';
-import DashboardPayments from './pages/dashboard/DashboardPayments.jsx';
-import DashboardWithdraw from './pages/dashboard/DashboardWithdraw.jsx';
-import DashboardTransactionDetail from './pages/dashboard/DashboardTransactionDetail.jsx';
-import DashboardReviews from './pages/dashboard/DashboardReviews.jsx';
-import DashboardNotifications from './pages/dashboard/DashboardNotifications.jsx';
-import DashboardPlaceholder from './pages/dashboard/DashboardPlaceholder.jsx';
 import { withdrawalAccountPlaceholder } from './data/dashboardContent';
+
+// Dashboard pages are split out so buyers never download seller-only code.
+const DashboardOverview = lazy(() => import('./pages/dashboard/DashboardOverview.jsx'));
+const DashboardProducts = lazy(() => import('./pages/dashboard/DashboardProducts.jsx'));
+const DashboardProductNew = lazy(() => import('./pages/dashboard/DashboardProductNew.jsx'));
+const DashboardProductEdit = lazy(() => import('./pages/dashboard/DashboardProductEdit.jsx'));
+const DashboardStore = lazy(() => import('./pages/dashboard/DashboardStore.jsx'));
+const DashboardStoreEdit = lazy(() => import('./pages/dashboard/DashboardStoreEdit.jsx'));
+const DashboardOrders = lazy(() => import('./pages/dashboard/DashboardOrders.jsx'));
+const DashboardOrderDetail = lazy(() => import('./pages/dashboard/DashboardOrderDetail.jsx'));
+const DashboardPayments = lazy(() => import('./pages/dashboard/DashboardPayments.jsx'));
+const DashboardWithdraw = lazy(() => import('./pages/dashboard/DashboardWithdraw.jsx'));
+const DashboardTransactionDetail = lazy(() => import('./pages/dashboard/DashboardTransactionDetail.jsx'));
+const DashboardReviews = lazy(() => import('./pages/dashboard/DashboardReviews.jsx'));
+const DashboardNotifications = lazy(() => import('./pages/dashboard/DashboardNotifications.jsx'));
+const DashboardPlaceholder = lazy(() => import('./pages/dashboard/DashboardPlaceholder.jsx'));
 
 export default function App() {
   return (
@@ -50,6 +55,9 @@ export default function App() {
               <Route path="/store" element={<Store />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/blogs" element={<Blog />} />
+              <Route path="/terms" element={<Legal doc={termsContent} />} />
+              <Route path="/privacy" element={<Legal doc={privacyContent} />} />
+              <Route path="/refunds" element={<Legal doc={refundsContent} />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<SignUp />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -59,7 +67,7 @@ export default function App() {
                 <Route path="/marketplace" element={<Marketplace />} />
                 <Route path="/store/:slug" element={<StoreFront />} />
                 <Route path="/cart" element={<Cart />} />
-                <Route path="/checkout" element={<CheckoutPlaceholder />} />
+                <Route path="/checkout" element={<Checkout />} />
               </Route>
 
               {/* Signed-in users only. Buyers and sellers can both reach /verify. */}

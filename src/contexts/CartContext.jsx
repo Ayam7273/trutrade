@@ -5,24 +5,30 @@ import { fetchCart, addToCart as apiAddToCart, setCartQuantity as apiSetQty, rem
 const CartContext = createContext(undefined);
 
 export function CartProvider({ children }) {
-  const { profile } = useAuth();
-  const isVerifiedBuyer = profile?.verification_status === 'verified' && profile?.role === 'buyer';
+  const { session, profile } = useAuth();
+  // Verification does not gate shopping; any signed-in buyer has a cart.
+  const isBuyer = !!session && profile?.role === 'buyer';
 
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!isVerifiedBuyer) { setItems([]); return; }
-    setLoading(true);
+    if (!isBuyer) { setItems([]); setLoaded(false); return; }
+    setFetching(true);
     try {
       const data = await fetchCart();
       setItems(data);
     } catch {
       // silently keep previous items
     } finally {
-      setLoading(false);
+      setFetching(false);
+      setLoaded(true);
     }
-  }, [isVerifiedBuyer]);
+  }, [isBuyer]);
+
+  // Until the first fetch finishes, an empty list means "not loaded yet".
+  const loading = fetching || (isBuyer && !loaded);
 
   useEffect(() => {
     refresh();
@@ -55,7 +61,7 @@ export function CartProvider({ children }) {
   }, [refresh]);
 
   return (
-    <CartContext.Provider value={{ items, count, loading, addToCart, updateQuantity, removeItem, refresh }}>
+    <CartContext.Provider value={{ items, count, loading, isBuyer, addToCart, updateQuantity, removeItem, refresh }}>
       {children}
     </CartContext.Provider>
   );

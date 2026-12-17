@@ -18,6 +18,7 @@ export const dashboardNavContent = {
   ],
   account: {
     roleLabel: 'Seller Account',
+    storeNameFallback: 'Your store',
     menuAria: 'Account menu',
     viewStore: 'My Store',
     viewStoreHref: '/dashboard/store',

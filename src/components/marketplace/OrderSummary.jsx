@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { formatMoney } from '../../lib/format';
 import { useGatedAction } from '../../contexts/VerifyPromptContext';
 import { cartTotals } from '../../lib/marketplace';
@@ -6,10 +6,11 @@ import styles from './OrderSummary.module.css';
 
 export default function OrderSummary({ items, storeName, storeId, hasUnavailable }) {
   const gate = useGatedAction();
+  const navigate = useNavigate();
   const { subtotal, escrowFee, total } = cartTotals(items);
 
   function handleCheckout() {
-    window.location.href = `/checkout?store=${storeId}`;
+    navigate(`/checkout?store=${storeId}`);
   }
 
   return (
