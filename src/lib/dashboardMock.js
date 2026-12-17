@@ -6,12 +6,6 @@ import { localIsoDate } from './format';
 
 const HOUR = 60 * 60 * 1000;
 
-export const mockSeller = {
-  storeName: 'Giddy Store',
-  storeActive: true,
-  avatarUrl: null,
-};
-
 export const mockStore = {
   name: 'Giddy Store',
   slug: 'giddy-store',

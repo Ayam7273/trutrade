@@ -6,7 +6,7 @@
   max-width: var(--container-max);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1.5fr 0.8fr 1fr;
+  grid-template-columns: 1.5fr 0.8fr 0.9fr 1fr;
   gap: 40px;
   padding-bottom: 56px;
 }

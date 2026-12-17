@@ -178,6 +178,14 @@ export const footerContent = {
         { label: 'Contact', href: '/contact' },
       ],
     },
+    {
+      title: 'Legal',
+      links: [
+        { label: 'Terms of Service', href: '/terms' },
+        { label: 'Privacy Policy', href: '/privacy' },
+        { label: 'Refunds & Disputes', href: '/refunds' },
+      ],
+    },
   ],
   market: {
     title: 'Trade Corridor',

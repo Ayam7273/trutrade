@@ -94,6 +94,24 @@
   background: var(--color-orange-hover);
 }
 
+.legal {
+  margin-top: 14px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.legal a {
+  font-weight: 600;
+  color: var(--color-text-dark);
+  text-decoration: underline;
+}
+
+.legal a:hover {
+  color: var(--color-teal-dark);
+}
+
 .switch {
   margin-top: 22px;
   text-align: center;

@@ -12,6 +12,10 @@ let current = [];
 let status = 'loading';
 let started = false;
 let storeId = null;
+// Dropped when a different account signs in; see the matching note in storeApi.js.
+let loadedFor;
+let generation = 0;
+let authWatched = false;
 const listeners = new Set();
 
 function getSnapshot() {
@@ -86,9 +90,13 @@ async function resolveStoreId(supabase, userId) {
 }
 
 async function load() {
+  const gen = generation;
+  const isStale = () => gen !== generation;
   try {
     const supabase = requireSupabase();
     const { data: { session } } = await supabase.auth.getSession();
+    if (isStale()) return;
+    loadedFor = session?.user.id ?? null;
     if (!session) {
       storeId = null;
       setProducts([]);
@@ -96,6 +104,7 @@ async function load() {
       return;
     }
     const id = await resolveStoreId(supabase, session.user.id);
+    if (isStale()) return;
     if (!id) {
       setProducts([]);
       setStatus('ready');
@@ -106,16 +115,40 @@ async function load() {
       .select('*, product_images(id, url, position), product_ratings(rating)')
       .eq('store_id', id)
       .order('created_at', { ascending: false });
+    if (isStale()) return;
     if (error) throw error;
     setProducts((data ?? []).map(mapProduct));
     setStatus('ready');
   } catch {
+    if (isStale()) return;
     setProducts([]);
     setStatus('error');
   }
 }
 
+function watchAuth() {
+  if (authWatched) return;
+  authWatched = true;
+  try {
+    requireSupabase().auth.onAuthStateChange((_event, session) => {
+      const userId = session?.user.id ?? null;
+      if (!started || loadedFor === undefined || userId === loadedFor) return;
+      generation += 1;
+      started = false;
+      loadedFor = undefined;
+      storeId = null;
+      current = [];
+      setStatus('loading');
+      // Supabase advises against querying inside this callback.
+      if (listeners.size > 0) setTimeout(ensureLoaded, 0);
+    });
+  } catch {
+    // Supabase is not configured; load() reports the error status.
+  }
+}
+
 function ensureLoaded() {
+  watchAuth();
   if (started) return;
   started = true;
   load();

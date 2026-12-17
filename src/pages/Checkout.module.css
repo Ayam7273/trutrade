@@ -1,0 +1,130 @@
+.page {
+  padding-bottom: 80px;
+}
+
+.container {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+.header {
+  margin-bottom: var(--space-8);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.back:hover {
+  color: var(--color-teal-dark);
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: 36px;
+  line-height: 1.2;
+  color: var(--color-text-dark);
+}
+
+.loading {
+  margin-top: var(--space-6);
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--color-text-muted);
+}
+
+.notice {
+  margin-bottom: var(--space-6);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.sidebar {
+  position: sticky;
+  top: 96px;
+}
+
+.pay {
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-orange);
+  color: var(--color-text-inverse);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pay:hover:not(:disabled) {
+  background: var(--color-orange-hover);
+}
+
+.pay:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.payNote {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.payLink {
+  color: var(--color-teal-dark);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.blockedLink {
+  display: inline-flex;
+  padding: 10px 24px;
+  border-radius: var(--radius-sm);
+  background: var(--color-orange);
+  color: var(--color-text-inverse);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: var(--space-2);
+}
+
+.blockedLink:hover {
+  background: var(--color-orange-hover);
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+  }
+}
+
+@media (max-width: 767px) {
+  .container {
+    padding: 24px 16px;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+}

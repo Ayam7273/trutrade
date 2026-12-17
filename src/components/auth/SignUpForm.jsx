@@ -261,6 +261,13 @@ export default function SignUpForm() {
         <button type="submit" className={styles.submit} disabled={submitting}>
           {signUpContent.submit}
         </button>
+
+        <p className={styles.legal}>
+          {signUpContent.legal.before}{' '}
+          <Link to={signUpContent.legal.termsHref} target="_blank">{signUpContent.legal.terms}</Link>{' '}
+          {signUpContent.legal.and}{' '}
+          <Link to={signUpContent.legal.privacyHref} target="_blank">{signUpContent.legal.privacy}</Link>.
+        </p>
       </form>
       )}
 

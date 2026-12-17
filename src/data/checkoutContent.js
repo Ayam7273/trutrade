@@ -1,0 +1,75 @@
+export const checkoutContent = {
+  title: 'Checkout',
+  backToCart: 'Back to Cart',
+  backToCartHref: '/cart',
+  loading: 'Loading your order…',
+
+  signedOut: {
+    title: 'Sign in to check out',
+    body: 'Your cart is saved to your account. Sign in to continue.',
+    action: 'Sign in',
+    href: '/login',
+  },
+  seller: {
+    title: 'Checkout is for buyer accounts',
+    body: 'Seller accounts can list and sell products but cannot place orders.',
+    action: 'Go to your dashboard',
+    href: '/dashboard',
+  },
+  empty: {
+    title: 'Nothing to check out',
+    body: 'The items for this order are no longer in your cart.',
+    action: 'Back to Cart',
+    href: '/cart',
+  },
+
+  delivery: {
+    heading: 'Delivery details',
+    fullName: 'Full name',
+    phone: 'Phone number',
+    phoneHint: 'The seller and courier use this to arrange delivery.',
+    country: 'Country',
+    countries: [
+      { value: 'GB', label: 'United Kingdom' },
+      { value: 'NG', label: 'Nigeria' },
+    ],
+    line1: 'Address line 1',
+    line2: 'Address line 2 (optional)',
+    city: 'Town or city',
+    region: { GB: 'County (optional)', NG: 'State' },
+    postcode: { GB: 'Postcode', NG: 'Postal code (optional)' },
+    notes: 'Delivery notes (optional)',
+    notesPlaceholder: 'Landmarks, gate codes or the best time to deliver',
+  },
+
+  errors: {
+    fullName: 'Enter the name of the person receiving the order.',
+    phone: 'Enter a valid phone number, including the country code.',
+    line1: 'Enter the first line of the address.',
+    city: 'Enter the town or city.',
+    region: 'Enter the state.',
+    postcode: 'Enter a valid UK postcode.',
+    form: 'Check the highlighted fields and try again.',
+    payment: 'We could not start your payment. Your card has not been charged. Please try again.',
+  },
+
+  summary: {
+    heading: 'Order summary',
+    soldBy: 'Sold by',
+    quantity: 'Qty',
+    subtotal: 'Subtotal',
+    escrowFee: 'Escrow fee',
+    delivery: 'Delivery',
+    deliveryValue: 'Arranged with the seller',
+    total: 'Total',
+    unavailable: 'Some items in this order are no longer available. Remove them from your cart to continue.',
+  },
+
+  pay: 'Pay {amount} securely',
+  paying: 'Redirecting to Paystack…',
+  payNote: 'You will be taken to Paystack to pay. TruTrade holds your payment in escrow until you confirm delivery.',
+  notOpen: 'Payments are not open yet. Your cart is saved, so you can complete this order once payments go live.',
+  refundsLink: 'Refund & Dispute Policy',
+  refundsHref: '/refunds',
+  securedBy: 'Secured by TruTrade Escrow',
+};

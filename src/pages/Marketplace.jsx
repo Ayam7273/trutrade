@@ -28,7 +28,7 @@ function filterStores(stores, { q, location, category, store }) {
 export default function Marketplace() {
   const [searchParams, setSearchParams] = useSearchParams();
   const gate = useGatedAction();
-  const { verified } = useCanInteract();
+  const { signedIn } = useCanInteract();
 
   const [stores, setStores] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -53,9 +53,9 @@ export default function Marketplace() {
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
-    if (!verified) return;
+    if (!signedIn) return;
     fetchMyFavourites().then(setFavourites).catch(() => {});
-  }, [verified]);
+  }, [signedIn]);
 
   const q = searchParams.get('q') ?? '';
   const location = searchParams.get('location') ?? '';

@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
 import { dashboardNavContent } from '../../data/dashboardContent';
-import { mockSeller } from '../../lib/dashboardMock';
 import { useStore } from '../../lib/storeApi';
 import { useNotifications } from '../../lib/notificationsApi';
 import styles from './DashboardLayout.module.css';
@@ -38,9 +37,8 @@ export default function DashboardLayout() {
   const store = useStore();
   const notifications = useNotifications();
   const seller = {
-    ...mockSeller,
     hasUnreadNotifications: notifications.some((item) => !item.read),
-    storeName: store.name || 'Your store',
+    storeName: store.name || (store.loading ? '' : dashboardNavContent.account.storeNameFallback),
     storeActive: store.active,
     avatarUrl: store.logoUrl,
   };
@@ -93,7 +91,9 @@ export default function DashboardLayout() {
           onToggleSidebar={toggleSidebar}
         />
         <main className={styles.content}>
-          <Outlet />
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

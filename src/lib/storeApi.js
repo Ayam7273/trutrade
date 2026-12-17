@@ -36,6 +36,13 @@ const EMPTY_STORE = {
 
 let current = EMPTY_STORE;
 let started = false;
+// The cache is per tab, but sign-out does not reload the page, so it must be
+// dropped when a different account signs in. `loadedFor` is the user id the
+// cache belongs to (undefined until the first load reads the session) and
+// `generation` discards results from a load that started for the old user.
+let loadedFor;
+let generation = 0;
+let authWatched = false;
 const listeners = new Set();
 
 function getSnapshot() {
@@ -90,9 +97,13 @@ function mapRow(row, verified, featuredProducts) {
 }
 
 async function load() {
+  const gen = generation;
+  const isStale = () => gen !== generation;
   try {
     const supabase = requireSupabase();
     const { data: { session } } = await supabase.auth.getSession();
+    if (isStale()) return;
+    loadedFor = session?.user.id ?? null;
     if (!session) {
       setCurrent({ ...EMPTY_STORE, loading: false });
       return;
@@ -103,6 +114,7 @@ async function load() {
       supabase.from('stores').select('*, store_stats(*)').eq('owner_id', userId).maybeSingle(),
       supabase.from('profiles').select('verification_status').eq('id', userId).maybeSingle(),
     ]);
+    if (isStale()) return;
 
     const verified = profileRes.data?.verification_status === 'verified';
     const row = storeRes.data;
@@ -128,13 +140,34 @@ async function load() {
       imageUrl: mainImageUrl(p.product_images),
     }));
 
+    if (isStale()) return;
     setCurrent(mapRow(row, verified, featured));
   } catch {
-    setCurrent({ ...EMPTY_STORE, loading: false });
+    if (!isStale()) setCurrent({ ...EMPTY_STORE, loading: false });
+  }
+}
+
+function watchAuth() {
+  if (authWatched) return;
+  authWatched = true;
+  try {
+    requireSupabase().auth.onAuthStateChange((_event, session) => {
+      const userId = session?.user.id ?? null;
+      if (!started || loadedFor === undefined || userId === loadedFor) return;
+      generation += 1;
+      started = false;
+      loadedFor = undefined;
+      setCurrent(EMPTY_STORE);
+      // Supabase advises against querying inside this callback.
+      if (listeners.size > 0) setTimeout(ensureLoaded, 0);
+    });
+  } catch {
+    // Supabase is not configured; load() falls back to the empty store.
   }
 }
 
 function ensureLoaded() {
+  watchAuth();
   if (started) return;
   started = true;
   load();
