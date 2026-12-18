@@ -1,0 +1,160 @@
+.page {
+  padding-bottom: 80px;
+}
+
+.container {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+.header {
+  margin-bottom: 32px;
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: 36px;
+  color: var(--color-text-dark);
+  line-height: 1.2;
+}
+
+.subtitle {
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--color-text-muted);
+  margin-top: 6px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--color-bg-light);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  font-family: var(--font-body);
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.orderId {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  color: var(--color-text-dark);
+}
+
+.meta {
+  font-size: 14px;
+  color: var(--color-text-muted);
+  margin-top: 4px;
+}
+
+.storeLink {
+  color: var(--color-orange-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-card-border);
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  font-size: 15px;
+  color: var(--color-text-dark);
+  border-bottom: 1px solid var(--color-card-border);
+}
+
+.qty {
+  color: var(--color-text-muted);
+}
+
+.totalRow {
+  font-weight: 700;
+  border-bottom: none;
+}
+
+.statusBody,
+.escrow,
+.problem {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.escrow {
+  color: var(--color-text-dark);
+}
+
+.shipping {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.shipping dt {
+  color: var(--color-text-muted);
+}
+
+.shipping dd {
+  margin: 2px 0 0;
+  color: var(--color-text-dark);
+  font-weight: 600;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.confirmQuestion {
+  font-size: 14px;
+  color: var(--color-text-dark);
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 767px) {
+  .title {
+    font-size: 28px;
+  }
+
+  .card {
+    padding: 18px;
+  }
+
+  .cardHeader {
+    flex-direction: column;
+  }
+}

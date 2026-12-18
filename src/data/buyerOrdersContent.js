@@ -1,0 +1,46 @@
+// Copy for the buyer's "My orders" page (/orders).
+export const buyerOrdersContent = {
+  title: 'My Orders',
+  subtitle: 'Track your orders and confirm when they arrive.',
+  loading: 'Loading your orders…',
+  loadError: 'We could not load your orders. Refresh the page to try again.',
+  empty: {
+    title: 'No orders yet',
+    body: 'When you buy something, you can follow it here.',
+    action: 'Browse the marketplace',
+    href: '/marketplace',
+  },
+  placedOn: 'Placed {date}',
+  unknownStore: 'Store',
+  quantity: '× {n}',
+  total: 'Total',
+  escrowNote: 'Your payment is held by TruTrade until you confirm delivery.',
+  statuses: {
+    unpaid: { label: 'Awaiting payment', tone: 'neutral', body: 'We have not received payment for this order yet.' },
+    pending: { label: 'Order placed', tone: 'info', body: 'The seller has your order and will start preparing it soon.' },
+    processing: { label: 'Being prepared', tone: 'info', body: 'The seller is preparing your order.' },
+    shipped: { label: 'On its way', tone: 'warning', body: 'Your order has been sent. Confirm below once it arrives.' },
+    delivered: { label: 'Delivered', tone: 'success', body: 'You confirmed this order arrived. Payment has been released to the seller.' },
+    cancelled: { label: 'Cancelled', tone: 'error', body: 'This order was cancelled and your payment will be refunded.' },
+  },
+  cancelReason: 'Reason: {reason}',
+  shipping: {
+    carrier: 'Carrier',
+    tracking: 'Tracking number',
+  },
+  confirm: {
+    button: "I've received this order",
+    question: 'Only confirm if everything arrived as described. This releases your payment to the seller and cannot be undone.',
+    yes: 'Yes, confirm delivery',
+    no: 'Not yet',
+    busy: 'Confirming…',
+    done: 'Thanks! Delivery confirmed and the seller has been paid.',
+    error: 'We could not confirm delivery. Please try again.',
+  },
+  problem: {
+    label: 'Problem with this order?',
+    link: 'Contact us',
+    href: '/contact',
+  },
+  navLabel: 'My Orders',
+};

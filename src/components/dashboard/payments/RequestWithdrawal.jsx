@@ -8,8 +8,7 @@ import StatusBadge from '../StatusBadge.jsx';
 import Button from '../../ui/Button.jsx';
 import { transactionsContent, withdrawContent as content } from '../../../data/dashboardContent';
 import { fill, formatMoney } from '../../../lib/format';
-import { mockPayoutSpeedHours } from '../../../lib/dashboardMock';
-import { MIN_WITHDRAWAL, requestWithdrawal, useBalances, useWithdrawal } from '../../../lib/paymentsApi';
+import { MIN_WITHDRAWAL, PAYOUT_SPEED_HOURS, requestWithdrawal, useBalances, useWithdrawal } from '../../../lib/paymentsApi';
 import controls from '../FormField.module.css';
 import styles from './RequestWithdrawal.module.css';
 
@@ -229,7 +228,7 @@ export default function RequestWithdrawal() {
               </div>
               <div>
                 <dt>{summary.arrival}</dt>
-                <dd>{fill(summary.arrivalValue, { hours: mockPayoutSpeedHours })}</dd>
+                <dd>{fill(summary.arrivalValue, { hours: PAYOUT_SPEED_HOURS })}</dd>
               </div>
             </dl>
           </Panel>

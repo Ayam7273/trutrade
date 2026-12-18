@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import PageHeader from '../PageHeader.jsx';
 import Tabs from '../Tabs.jsx';
 import NotificationItem from './NotificationItem.jsx';
 import { notificationsPageContent as content } from '../../../data/dashboardContent';
-import { markAllNotificationsRead, useNotifications } from '../../../lib/notificationsApi';
+import {
+  markAllNotificationsRead,
+  refreshNotifications,
+  useNotifications,
+  useNotificationsStatus,
+} from '../../../lib/notificationsApi';
 import styles from './Notifications.module.css';
 
 const PANEL_ID = 'notifications-panel';
@@ -11,13 +16,20 @@ const TAB_PREFIX = 'notifications-tab';
 
 export default function Notifications() {
   const notifications = useNotifications();
+  const loadStatus = useNotificationsStatus();
   const [tab, setTab] = useState('all');
   const [status, setStatus] = useState('');
   const hasUnread = notifications.some((item) => !item.read);
 
+  // The list is loaded once per session; opening this page fetches anything new.
+  useEffect(() => {
+    refreshNotifications();
+  }, []);
+
+  const known = notifications.filter((item) => content.types[item.type]);
   const visible = tab === 'all'
-    ? notifications
-    : notifications.filter((item) => content.types[item.type].category === tab);
+    ? known
+    : known.filter((item) => content.types[item.type].category === tab);
 
   async function handleMarkAll() {
     await markAllNotificationsRead();
@@ -48,7 +60,11 @@ export default function Notifications() {
         />
 
         <div id={PANEL_ID} role="tabpanel" aria-labelledby={`${TAB_PREFIX}-${tab}`}>
-          {visible.length === 0 ? (
+          {loadStatus !== 'ready' && notifications.length === 0 ? (
+            <p className={styles.empty} role={loadStatus === 'error' ? 'alert' : 'status'}>
+              {loadStatus === 'error' ? content.loadError : content.loading}
+            </p>
+          ) : visible.length === 0 ? (
             <p className={styles.empty}>{tab === 'all' ? content.empty : content.emptyFiltered}</p>
           ) : (
             <ul className={styles.list}>

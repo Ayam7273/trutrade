@@ -25,6 +25,7 @@ import Marketplace from './pages/Marketplace.jsx';
 import StoreFront from './pages/StoreFront.jsx';
 import Cart from './pages/Cart.jsx';
 import Checkout from './pages/Checkout.jsx';
+import Orders from './pages/Orders.jsx';
 import DashboardLayout from './components/dashboard/DashboardLayout.jsx';
 import { withdrawalAccountPlaceholder } from './data/dashboardContent';
 
@@ -77,6 +78,11 @@ export default function App() {
               <Route element={<RequireAuth />}>
                 <Route path="/welcome" element={<Welcome />} />
                 <Route path="/verify" element={<Verify />} />
+
+                {/* Buyer order history, in the marketplace layout. */}
+                <Route element={<MarketplaceLayout />}>
+                  <Route path="/orders" element={<Orders />} />
+                </Route>
 
                 {/* Seller-only area. Buyers are redirected to /marketplace by RequireRole. */}
                 <Route element={<RequireRole role="seller" />}>

@@ -14,8 +14,7 @@ import {
 } from '../../../data/dashboardContent';
 import { fill, formatDateTime, formatLongDate, formatSignedMoney } from '../../../lib/format';
 import { useOrders } from '../../../lib/ordersApi';
-import { useWithdrawal } from '../../../lib/paymentsApi';
-import { mockPayoutSpeedHours } from '../../../lib/dashboardMock';
+import { PAYOUT_SPEED_HOURS, useWithdrawal } from '../../../lib/paymentsApi';
 import styles from './TransactionDetail.module.css';
 
 const STATUS_TONE = { completed: 'success', pending: 'warning', failed: 'error' };
@@ -93,7 +92,7 @@ export default function TransactionDetail({ txn }) {
       rows.push({
         id: 'arrival',
         label: details.arrival,
-        value: fill(withdrawContent.summary.arrivalValue, { hours: mockPayoutSpeedHours }),
+        value: fill(withdrawContent.summary.arrivalValue, { hours: PAYOUT_SPEED_HOURS }),
       });
     }
   }

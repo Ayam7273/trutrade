@@ -1,6 +1,5 @@
 // Static copy for the seller dashboard. Fetched records (orders, products,
-// reviews, balances) do not belong here; see lib/dashboardMock.js until the
-// Supabase tables exist.
+// reviews, balances) come from the lib/*Api.js modules, not from here.
 
 export const dashboardNavContent = {
   logoSrc: '/assets/logos/trutrade-logo-no-bg.png',
@@ -200,6 +199,7 @@ export const paymentsPageContent = {
   title: 'Payments & Withdrawals',
   subtitle: 'Track your earnings, transactions, and payouts.',
   statNote: 'from last month',
+  loadError: 'We could not load your payments. Refresh the page to try again.',
   stats: {
     available: { label: 'Available Balance', icon: 'HandCoins', tone: 'success' },
     pending: { label: 'Pending Balance', icon: 'Clock', tone: 'warning' },
@@ -345,6 +345,8 @@ export const reviewsPageContent = {
   },
   empty: 'No reviews yet. Reviews from customers will show up here.',
   emptyFiltered: 'No reviews with this rating yet.',
+  loading: 'Loading reviews…',
+  loadError: 'We could not load your reviews. Refresh the page to try again.',
 };
 
 export const notificationsPageContent = {
@@ -415,6 +417,8 @@ export const notificationsPageContent = {
   actionAria: '{action}: {title}',
   empty: 'You are all caught up. New activity from your store will show up here.',
   emptyFiltered: 'No notifications in this category yet.',
+  loading: 'Loading notifications…',
+  loadError: 'We could not load your notifications. Refresh the page to try again.',
 };
 
 export const productsPageContent = {

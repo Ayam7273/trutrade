@@ -2,8 +2,7 @@ import PageHeader from '../PageHeader.jsx';
 import OrdersStats from './OrdersStats.jsx';
 import OrdersList from './OrdersList.jsx';
 import { ordersPageContent as content } from '../../../data/dashboardContent';
-import { mockOrdersTrend } from '../../../lib/dashboardMock';
-import { useOrders } from '../../../lib/ordersApi';
+import { ordersTrend, useOrders } from '../../../lib/ordersApi';
 import styles from './Orders.module.css';
 
 export default function Orders() {
@@ -12,7 +11,7 @@ export default function Orders() {
   return (
     <div className={styles.page}>
       <PageHeader title={content.title} subtitle={content.subtitle} />
-      <OrdersStats orders={orders} trend={mockOrdersTrend} />
+      <OrdersStats orders={orders} trend={ordersTrend(orders)} />
       <OrdersList orders={orders} />
     </div>
   );
