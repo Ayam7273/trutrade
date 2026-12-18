@@ -1,12 +1,33 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 import { navContent } from '../../data/homeContent';
+import { homeForRole } from '../../lib/profile';
+import { signOut } from '../../lib/supabaseAuth';
 import styles from './Navbar.module.css';
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { session, profile, loading } = useAuth();
+  const signedIn = !loading && !!session;
+
+  const accountLink = profile?.role
+    ? { to: homeForRole(profile.role), label: profile.role === 'seller' ? navContent.dashboard : navContent.marketplace }
+    : { to: '/welcome', label: navContent.finishSetup };
+
+  async function handleSignOut() {
+    setOpen(false);
+    try {
+      const { error } = await signOut();
+      if (error) throw error;
+      navigate('/login');
+    } catch {
+      window.alert(navContent.signOutError);
+    }
+  }
 
   function hrefFor(link) {
     if (pathname !== '/' && link.href.startsWith('#')) return `/${link.href}`;
@@ -48,12 +69,25 @@ export default function Navbar() {
         </nav>
 
         <div className={styles.desktopActions}>
-          <Link to="/login" className={styles.login}>
-            {navContent.login}
-          </Link>
-          <Link to="/signup" className={styles.signup}>
-            {navContent.signup}
-          </Link>
+          {signedIn ? (
+            <>
+              <button type="button" className={`${styles.login} ${styles.textButton}`} onClick={handleSignOut}>
+                {navContent.signOut}
+              </button>
+              <Link to={accountLink.to} className={styles.signup}>
+                {accountLink.label}
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className={styles.login}>
+                {navContent.login}
+              </Link>
+              <Link to="/signup" className={styles.signup}>
+                {navContent.signup}
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -96,12 +130,25 @@ export default function Navbar() {
               </a>
             );
           })}
-          <Link to="/login" className={styles.mobileLink} onClick={() => setOpen(false)}>
-            {navContent.login}
-          </Link>
-          <Link to="/signup" className={styles.mobileSignup} onClick={() => setOpen(false)}>
-            {navContent.signup}
-          </Link>
+          {signedIn ? (
+            <>
+              <button type="button" className={`${styles.mobileLink} ${styles.textButton}`} onClick={handleSignOut}>
+                {navContent.signOut}
+              </button>
+              <Link to={accountLink.to} className={styles.mobileSignup} onClick={() => setOpen(false)}>
+                {accountLink.label}
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className={styles.mobileLink} onClick={() => setOpen(false)}>
+                {navContent.login}
+              </Link>
+              <Link to="/signup" className={styles.mobileSignup} onClick={() => setOpen(false)}>
+                {navContent.signup}
+              </Link>
+            </>
+          )}
         </nav>
       ) : null}
     </header>

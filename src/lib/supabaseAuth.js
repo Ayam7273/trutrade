@@ -160,15 +160,15 @@ export async function signInAndCheckVerification({ email, password }) {
  * to update UI state right after calling this. Wire up an onAuthStateChange
  * listener (below) wherever the app needs to react to the resulting session.
  *
- * `redirectTo` should point at a route in this app that the user lands on
- * after Google redirects back - using `window.location.origin` keeps this
- * correct across local dev and whatever domain the app is deployed to.
+ * Google returns to /login, where LoginForm finishes the sign-in and routes
+ * the user by account type (or to /welcome if they have none yet). That URL
+ * must be allowed under Authentication → URL Configuration → Redirect URLs.
  */
 export async function signInWithGoogle() {
   const { data, error } = await requireSupabase().auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: `${window.location.origin}/`,
+      redirectTo: `${window.location.origin}/login`,
     },
   });
   return { data, error };

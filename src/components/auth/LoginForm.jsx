@@ -35,7 +35,6 @@ export default function LoginForm() {
   const [resending, setResending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const routed = useRef(false);
-  const pendingRoute = useRef(false);
 
   // The confirmation link returns here with a session (or token_hash).
   // Sign the person in from that link instead of asking for the password again.
@@ -46,9 +45,6 @@ export default function LoginForm() {
     if (description) {
       setFormError(description.replace(/\+/g, ' '));
       setCanResend(true);
-    }
-    if (hash.has('access_token') || params.has('code') || params.has('token_hash')) {
-      pendingRoute.current = true;
     }
 
     const tokenHash = params.get('token_hash');
@@ -73,8 +69,10 @@ export default function LoginForm() {
     };
   }, [location.search, location.hash]);
 
+  // Routes anyone with a session: after a password login, a confirmation
+  // link, a Google redirect, or simply opening /login while signed in.
   useEffect(() => {
-    if (loading || !session || submitting || routed.current || !pendingRoute.current) return undefined;
+    if (loading || !session || submitting || routed.current) return undefined;
 
     let cancelled = false;
     (async () => {
@@ -89,9 +87,9 @@ export default function LoginForm() {
         if (error) {
           const raw = error.message || '';
           setFormError(
-            raw.toLowerCase().includes('role cannot be changed')
+            raw.toLowerCase().includes('cannot be changed')
               ? 'This email is already registered as the other account type. Sign in with it, or create the seller account with a different email.'
-              : `${raw || 'Could not save your account type.'} If this is a seller account, run supabase/fix-seller-signup.sql in the Supabase SQL editor, then open your confirmation link again.`,
+              : 'We signed you in but could not save your account type. Please try again, or contact support if it keeps happening.',
           );
           return;
         }
@@ -101,7 +99,8 @@ export default function LoginForm() {
       }
 
       routed.current = true;
-      navigate(role === 'seller' ? '/dashboard' : safeFrom(location), { replace: true });
+      if (!role) navigate('/welcome', { replace: true });
+      else navigate(role === 'seller' ? '/dashboard' : safeFrom(location), { replace: true });
     })();
 
     return () => {
@@ -172,7 +171,6 @@ export default function LoginForm() {
         setCanResend(needsConfirm);
         return;
       }
-      pendingRoute.current = true;
       await refreshProfile();
       // The session effect routes once the profile (and seller role) is ready.
     } catch (err) {

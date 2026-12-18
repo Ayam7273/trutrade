@@ -10,6 +10,11 @@ export const navContent = {
   ],
   login: 'Log in',
   signup: 'Sign up for free',
+  dashboard: 'Dashboard',
+  marketplace: 'Marketplace',
+  finishSetup: 'Finish setup',
+  signOut: 'Sign out',
+  signOutError: 'Could not sign out. Please try again.',
 };
 
 export const heroContent = {
