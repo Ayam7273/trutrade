@@ -1,5 +1,15 @@
 import { requireSupabase } from './supabaseClient';
 
+/** Where a signed-in user lands: sellers on the dashboard, buyers on the marketplace. */
+export function homeForRole(role) {
+  return role === 'seller' ? '/dashboard' : '/marketplace';
+}
+
+/** Pages a user with no account type may stay on instead of being sent to /welcome. */
+export const ROLE_EXEMPT_PATHS = [
+  '/welcome', '/login', '/signup', '/forgot-password', '/reset-password', '/terms', '/privacy', '/refunds',
+];
+
 /**
  * Fetches the signed-in user's profile row. Returns null if there's no
  * session or no matching row (shouldn't happen once the DB trigger from

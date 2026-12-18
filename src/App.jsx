@@ -5,6 +5,7 @@ import { VerifyPromptProvider } from './contexts/VerifyPromptContext.jsx';
 import { CartProvider } from './contexts/CartContext.jsx';
 import RequireAuth from './components/routing/RequireAuth.jsx';
 import RequireRole from './components/routing/RequireRole.jsx';
+import RoleGate from './components/routing/RoleGate.jsx';
 import MarketplaceLayout from './components/marketplace/MarketplaceLayout.jsx';
 import Home from './pages/Home.jsx';
 import About from './pages/About.jsx';
@@ -19,6 +20,7 @@ import SignUp from './pages/SignUp.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Verify from './pages/Verify.jsx';
+import Welcome from './pages/Welcome.jsx';
 import Marketplace from './pages/Marketplace.jsx';
 import StoreFront from './pages/StoreFront.jsx';
 import Cart from './pages/Cart.jsx';
@@ -49,6 +51,7 @@ export default function App() {
         <VerifyPromptProvider>
           <CartProvider>
             <Routes>
+              <Route element={<RoleGate />}>
               <Route path="/" element={<Home />} />
               <Route path="/about" element={<About />} />
               <Route path="/services" element={<Services />} />
@@ -72,6 +75,7 @@ export default function App() {
 
               {/* Signed-in users only. Buyers and sellers can both reach /verify. */}
               <Route element={<RequireAuth />}>
+                <Route path="/welcome" element={<Welcome />} />
                 <Route path="/verify" element={<Verify />} />
 
                 {/* Seller-only area. Buyers are redirected to /marketplace by RequireRole. */}
@@ -96,6 +100,7 @@ export default function App() {
                     <Route path="products/:id/edit" element={<DashboardProductEdit />} />
                   </Route>
                 </Route>
+              </Route>
               </Route>
             </Routes>
           </CartProvider>

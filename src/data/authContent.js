@@ -54,6 +54,29 @@ export const resetPasswordContent = {
   loginHref: '/login',
 };
 
+export const chooseRoleContent = {
+  eyebrow: 'One last step',
+  title: 'Are you buying or selling?',
+  lede: 'This can’t be changed later. If you want to do both, use a separate email for your seller account.',
+  options: [
+    {
+      value: 'buyer',
+      title: 'I’m a Buyer',
+      description: 'Shop from sellers with escrow protection on every purchase.',
+    },
+    {
+      value: 'seller',
+      title: 'I’m a Seller',
+      description: 'Set up a store, list products and get paid safely through escrow.',
+    },
+  ],
+  submit: 'Continue',
+  submitting: 'Saving…',
+  pickError: 'Choose buyer or seller to continue.',
+  lockedError: 'This account already has a type and it can’t be changed. Sign out and use a different email for the other account type.',
+  saveError: 'We couldn’t save your account type. Please try again.',
+};
+
 export const signUpContent = {
   eyebrow: 'Sign Up',
   title: 'Get Started!',

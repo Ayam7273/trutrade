@@ -14,7 +14,7 @@ export default function UnverifiedBanner() {
       <p className={styles.text}>
         {pending
           ? 'Your identity verification is in review. We’ll email you once it’s complete.'
-          : 'Finish verifying your identity to earn your verified badge. Check your email for your secure verification link.'}{' '}
+          : 'Verify your identity to earn your verified badge.'}{' '}
         <Link to="/verify" className={styles.link}>{pending ? 'View status' : 'Verify now'}</Link>
       </p>
     </div>
