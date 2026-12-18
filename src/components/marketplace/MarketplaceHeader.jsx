@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ShoppingCart, Menu, X, User, ChevronDown } from 'lucide-react';
 import { navContent } from '../../data/homeContent';
+import { buyerOrdersContent } from '../../data/buyerOrdersContent';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { signOut } from '../../lib/supabaseAuth';
@@ -127,6 +128,16 @@ export default function MarketplaceHeader() {
                     >
                       {profile?.role === 'seller' ? 'Dashboard' : 'My Account'}
                     </Link>
+                    {profile?.role !== 'seller' ? (
+                      <Link
+                        to="/orders"
+                        className={styles.dropdownItem}
+                        role="menuitem"
+                        onClick={() => setProfileOpen(false)}
+                      >
+                        {buyerOrdersContent.navLabel}
+                      </Link>
+                    ) : null}
                     <button
                       type="button"
                       className={styles.dropdownSignOut}
@@ -204,6 +215,11 @@ export default function MarketplaceHeader() {
                   <User size={15} aria-hidden="true" style={{ marginRight: 8 }} />
                   {displayName}
                 </Link>
+                {profile?.role !== 'seller' ? (
+                  <Link to="/orders" className={styles.mobileLink} onClick={() => setMenuOpen(false)}>
+                    {buyerOrdersContent.navLabel}
+                  </Link>
+                ) : null}
                 <button type="button" className={styles.mobileSignOut} onClick={handleSignOut}>
                   Sign out
                 </button>

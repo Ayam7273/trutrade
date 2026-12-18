@@ -37,212 +37,6 @@ CREATE SCHEMA "public";
 COMMENT ON SCHEMA "public" IS 'standard public schema';
 
 
---
--- Name: create_store_for_new_seller(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION "public"."create_store_for_new_seller"() RETURNS "trigger"
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-declare v_email text;
-begin
-  if new.role = 'seller' and old.role is distinct from 'seller' then
-    select email into v_email from auth.users where id = new.id;
-    insert into public.stores (owner_id, name, email, phone, is_active)
-    values (
-      new.id,
-      coalesce(nullif(trim(concat_ws(' ', new.first_name, new.last_name)), '') || '''s Store', 'My Store'),
-      v_email,
-      new.phone,
-      false
-    )
-    on conflict (owner_id) do nothing;
-  end if;
-  return new;
-end $$;
-
-
---
--- Name: ensure_seller_store(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION "public"."ensure_seller_store"() RETURNS "trigger"
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-declare
-  store_slug text;
-begin
-  if new.role is distinct from 'seller' then
-    return new;
-  end if;
-  if tg_op = 'UPDATE' and old.role is not distinct from 'seller' then
-    return new;
-  end if;
-
-  if exists (select 1 from public.stores where owner_id = new.id) then
-    return new;
-  end if;
-
-  store_slug := 'store-' || substr(replace(new.id::text, '-', ''), 1, 16);
-
-  begin
-    insert into public.stores (owner_id, name, slug, is_active, currency)
-    values (new.id, 'My Store', store_slug, false, 'GBP');
-  exception
-    when unique_violation then
-      null;
-    when others then
-      raise warning 'ensure_seller_store skipped for %: %', new.id, sqlerrm;
-  end;
-
-  return new;
-end;
-$$;
-
-
---
--- Name: handle_new_user(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION "public"."handle_new_user"() RETURNS "trigger"
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-declare
-  chosen text;
-begin
-  chosen := coalesce(
-    new.raw_user_meta_data ->> 'account_type',
-    new.raw_user_meta_data ->> 'role'
-  );
-  if chosen is not null and chosen not in ('buyer', 'seller') then
-    chosen := null;
-  end if;
-
-  insert into public.profiles (id, first_name, last_name, phone, role)
-  values (
-    new.id,
-    new.raw_user_meta_data ->> 'first_name',
-    new.raw_user_meta_data ->> 'last_name',
-    new.raw_user_meta_data ->> 'phone',
-    chosen
-  )
-  on conflict (id) do update
-    set first_name = coalesce(public.profiles.first_name, excluded.first_name),
-        last_name = coalesce(public.profiles.last_name, excluded.last_name),
-        phone = coalesce(public.profiles.phone, excluded.phone),
-        role = coalesce(public.profiles.role, excluded.role);
-
-  return new;
-end;
-$$;
-
-
---
--- Name: is_user_verified("uuid"); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION "public"."is_user_verified"("uid" "uuid") RETURNS boolean
-    LANGUAGE "sql" STABLE SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-  select exists (select 1 from public.profiles
-                 where id = uid and verification_status = 'verified');
-$$;
-
-
---
--- Name: is_verified(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION "public"."is_verified"() RETURNS boolean
-    LANGUAGE "sql" STABLE SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-  select exists (select 1 from public.profiles
-                 where id = auth.uid() and verification_status = 'verified');
-$$;
-
-
---
--- Name: is_verified_seller(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION "public"."is_verified_seller"() RETURNS boolean
-    LANGUAGE "sql" STABLE SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-  select exists (select 1 from public.profiles
-                 where id = auth.uid() and role = 'seller' and verification_status = 'verified');
-$$;
-
-
---
--- Name: lock_role_after_set(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION "public"."lock_role_after_set"() RETURNS "trigger"
-    LANGUAGE "plpgsql"
-    AS $$
-begin
-  if old.role is not null and new.role is distinct from old.role then
-    raise exception 'role cannot be changed once set';
-  end if;
-  return new;
-end;
-$$;
-
-
---
--- Name: product_images_limit(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION "public"."product_images_limit"() RETURNS "trigger"
-    LANGUAGE "plpgsql"
-    AS $$
-begin
-  if (select count(*) from public.product_images where product_id = new.product_id) >= 6 then
-    raise exception 'A product can have at most 6 images';
-  end if;
-  return new;
-end $$;
-
-
---
--- Name: reviews_before_insert(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION "public"."reviews_before_insert"() RETURNS "trigger"
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
-    AS $$
-begin
-  select p.store_id, p.name into new.store_id, new.product_name
-  from public.products p where p.id = new.product_id;
-  select coalesce(nullif(trim(concat_ws(' ', first_name, last_name)), ''), 'TruTrade buyer')
-    into new.author_name
-  from public.profiles where id = new.buyer_id;
-  return new;
-end $$;
-
-
---
--- Name: reviews_stamp_reply(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION "public"."reviews_stamp_reply"() RETURNS "trigger"
-    LANGUAGE "plpgsql"
-    AS $$
-begin
-  if new.reply_body is distinct from old.reply_body then
-    new.replied_at := case when new.reply_body is null then null else now() end;
-  end if;
-  return new;
-end $$;
-
-
 SET default_tablespace = '';
 
 SET default_table_access_method = "heap";
@@ -273,6 +67,8 @@ CREATE TABLE "public"."orders" (
     "ship_country" "text",
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "ship_postcode" "text",
+    "delivery_notes" "text",
     CONSTRAINT "orders_check" CHECK (("total" = (("subtotal" + "escrow_fee") + "delivery_fee"))),
     CONSTRAINT "orders_delivery_fee_check" CHECK (("delivery_fee" >= (0)::numeric)),
     CONSTRAINT "orders_escrow_fee_check" CHECK (("escrow_fee" >= (0)::numeric)),
@@ -285,56 +81,316 @@ CREATE TABLE "public"."orders" (
 
 
 --
+-- Name: buyer_confirm_delivery("uuid"); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION "public"."buyer_confirm_delivery"("p_order" "uuid") RETURNS "public"."orders"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare
+  v_order public.orders;
+  v_seller uuid;
+begin
+  select o.* into v_order
+  from public.orders o
+  where o.id = p_order and o.buyer_id = auth.uid()
+  for update;
+
+  if not found then raise exception 'Order not found'; end if;
+
+  if v_order.payment_status <> 'paid' or v_order.status <> 'shipped' then
+    raise exception 'Only a paid order that has been shipped can be confirmed';
+  end if;
+
+  update public.orders
+     set status = 'delivered'
+   where id = p_order
+   returning * into v_order;
+
+  insert into public.order_events (order_id, event)
+  values (p_order, 'delivered');
+
+  -- Release the held money for this order to the seller's available balance.
+  update public.wallet_transactions
+     set status = 'completed'
+   where order_id = p_order and type = 'sale' and status = 'pending';
+
+  select s.owner_id into v_seller from public.stores s where s.id = v_order.store_id;
+  if v_seller is not null then
+    insert into public.notifications (user_id, type, params, link)
+    values (
+      v_seller,
+      'payment',
+      jsonb_build_object(
+        'order', v_order.order_number,
+        'amount', jsonb_build_object('money', v_order.subtotal, 'currency', v_order.currency)
+      ),
+      '/dashboard/orders/ORD-' || v_order.order_number
+    );
+  end if;
+
+  return v_order;
+end $$;
+
+
+--
+-- Name: create_store_for_new_seller(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION "public"."create_store_for_new_seller"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare v_email text;
+begin
+  if new.role = 'seller' and old.role is distinct from 'seller' then
+    select email into v_email from auth.users where id = new.id;
+    insert into public.stores (owner_id, name, email, phone, is_active)
+    values (
+      new.id,
+      coalesce(nullif(trim(concat_ws(' ', new.first_name, new.last_name)), '') || '''s Store', 'My Store'),
+      v_email,
+      new.phone,
+      false
+    )
+    on conflict (owner_id) do nothing;
+  end if;
+  return new;
+end $$;
+
+
+--
+-- Name: ensure_seller_store(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION "public"."ensure_seller_store"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare
+  store_slug text;
+begin
+  if new.role is distinct from 'seller' then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and old.role is not distinct from 'seller' then
+    return new;
+  end if;
+
+  if exists (select 1 from public.stores where owner_id = new.id) then
+    return new;
+  end if;
+
+  store_slug := 'store-' || substr(replace(new.id::text, '-', ''), 1, 16);
+
+  begin
+    insert into public.stores (owner_id, name, slug, is_active, currency)
+    values (new.id, 'My Store', store_slug, false, 'GBP');
+  exception
+    when unique_violation then
+      null;
+    when others then
+      raise warning 'ensure_seller_store skipped for %: %', new.id, sqlerrm;
+  end;
+
+  return new;
+end;
+$$;
+
+
+--
+-- Name: handle_new_user(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION "public"."handle_new_user"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+declare
+  chosen text;
+begin
+  chosen := coalesce(
+    new.raw_user_meta_data ->> 'account_type',
+    new.raw_user_meta_data ->> 'role'
+  );
+  if chosen is not null and chosen not in ('buyer', 'seller') then
+    chosen := null;
+  end if;
+
+  insert into public.profiles (id, first_name, last_name, phone, role)
+  values (
+    new.id,
+    new.raw_user_meta_data ->> 'first_name',
+    new.raw_user_meta_data ->> 'last_name',
+    new.raw_user_meta_data ->> 'phone',
+    chosen
+  )
+  on conflict (id) do update
+    set first_name = coalesce(public.profiles.first_name, excluded.first_name),
+        last_name = coalesce(public.profiles.last_name, excluded.last_name),
+        phone = coalesce(public.profiles.phone, excluded.phone),
+        role = coalesce(public.profiles.role, excluded.role);
+
+  return new;
+end;
+$$;
+
+
+--
+-- Name: is_user_verified("uuid"); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION "public"."is_user_verified"("uid" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select exists (select 1 from public.profiles
+                 where id = uid and verification_status = 'verified');
+$$;
+
+
+--
+-- Name: is_verified(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION "public"."is_verified"() RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select exists (select 1 from public.profiles
+                 where id = auth.uid() and verification_status = 'verified');
+$$;
+
+
+--
+-- Name: is_verified_seller(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION "public"."is_verified_seller"() RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+  select exists (select 1 from public.profiles
+                 where id = auth.uid() and role = 'seller' and verification_status = 'verified');
+$$;
+
+
+--
+-- Name: lock_role_after_set(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION "public"."lock_role_after_set"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
+begin
+  if old.role is not null and new.role is distinct from old.role then
+    raise exception 'role cannot be changed once set';
+  end if;
+  return new;
+end;
+$$;
+
+
+--
+-- Name: product_images_limit(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION "public"."product_images_limit"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
+begin
+  if (select count(*) from public.product_images where product_id = new.product_id) >= 6 then
+    raise exception 'A product can have at most 6 images';
+  end if;
+  return new;
+end $$;
+
+
+--
+-- Name: reviews_before_insert(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION "public"."reviews_before_insert"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+begin
+  select p.store_id, p.name into new.store_id, new.product_name
+  from public.products p where p.id = new.product_id;
+  select coalesce(nullif(trim(concat_ws(' ', first_name, last_name)), ''), 'TruTrade buyer')
+    into new.author_name
+  from public.profiles where id = new.buyer_id;
+  return new;
+end $$;
+
+
+--
+-- Name: reviews_stamp_reply(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION "public"."reviews_stamp_reply"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
+begin
+  if new.reply_body is distinct from old.reply_body then
+    new.replied_at := case when new.reply_body is null then null else now() end;
+  end if;
+  return new;
+end $$;
+
+
+--
 -- Name: seller_update_order_status("uuid", "text", "text", "text", "text"); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION "public"."seller_update_order_status"("p_order" "uuid", "p_status" "text", "p_carrier" "text" DEFAULT NULL::"text", "p_tracking" "text" DEFAULT NULL::"text", "p_reason" "text" DEFAULT NULL::"text") RETURNS "public"."orders"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
-    AS $$
-declare v_order public.orders;
-begin
-  if not public.is_verified_seller() then
-    raise exception 'Only verified sellers can update orders';
-  end if;
-
-  select o.* into v_order
-  from public.orders o
-  join public.stores s on s.id = o.store_id
-  where o.id = p_order and s.owner_id = auth.uid()
-  for update of o;
-
-  if not found then raise exception 'Order not found'; end if;
-
-  if v_order.payment_status <> 'paid'
-     or not (
-       (v_order.status = 'pending'    and p_status in ('processing', 'cancelled')) or
-       (v_order.status = 'processing' and p_status in ('shipped', 'cancelled'))
-     )
-  then
-    raise exception 'Cannot move an order from % to %', v_order.status, p_status;
-  end if;
-
-  update public.orders
-     set status = p_status,
-         payment_status = case when p_status = 'cancelled' then 'refunded' else payment_status end
-   where id = p_order
-   returning * into v_order;
-
-  insert into public.order_events (order_id, event, carrier, tracking, reason)
-  values (p_order, p_status, p_carrier, p_tracking, p_reason);
-
-  if p_status = 'cancelled' then
-    insert into public.wallet_transactions (store_id, type, amount, currency, status, order_id)
-    values (v_order.store_id, 'refund', -v_order.subtotal, v_order.currency, 'completed', p_order);
-
-    update public.products p
-       set stock = p.stock + oi.quantity
-      from public.order_items oi
-     where oi.order_id = p_order and oi.product_id = p.id;
-  end if;
-
-  return v_order;
+    AS $$
+declare v_order public.orders;
+begin
+  if not public.is_verified_seller() then
+    raise exception 'Only verified sellers can update orders';
+  end if;
+
+  select o.* into v_order
+  from public.orders o
+  join public.stores s on s.id = o.store_id
+  where o.id = p_order and s.owner_id = auth.uid()
+  for update of o;
+
+  if not found then raise exception 'Order not found'; end if;
+
+  if v_order.payment_status <> 'paid'
+     or not (
+       (v_order.status = 'pending'    and p_status in ('processing', 'cancelled')) or
+       (v_order.status = 'processing' and p_status in ('shipped', 'cancelled'))
+     )
+  then
+    raise exception 'Cannot move an order from % to %', v_order.status, p_status;
+  end if;
+
+  update public.orders
+     set status = p_status,
+         payment_status = case when p_status = 'cancelled' then 'refunded' else payment_status end
+   where id = p_order
+   returning * into v_order;
+
+  insert into public.order_events (order_id, event, carrier, tracking, reason)
+  values (p_order, p_status, p_carrier, p_tracking, p_reason);
+
+  if p_status = 'cancelled' then
+    insert into public.wallet_transactions (store_id, type, amount, currency, status, order_id)
+    values (v_order.store_id, 'refund', -v_order.subtotal, v_order.currency, 'completed', p_order);
+
+    update public.products p
+       set stock = p.stock + oi.quantity
+      from public.order_items oi
+     where oi.order_id = p_order and oi.product_id = p.id;
+  end if;
+
+  return v_order;
 end $$;
 
 
@@ -344,11 +400,11 @@ end $$;
 
 CREATE FUNCTION "public"."set_updated_at"() RETURNS "trigger"
     LANGUAGE "plpgsql"
-    AS $$
-begin
-  new.updated_at = now();
-  return new;
-end;
+    AS $$
+begin
+  new.updated_at = now();
+  return new;
+end;
 $$;
 
 
@@ -358,19 +414,19 @@ $$;
 
 CREATE FUNCTION "public"."stores_before_insert"() RETURNS "trigger"
     LANGUAGE "plpgsql"
-    AS $$
-declare base text; candidate text; n integer := 1;
-begin
-  if new.slug is null or new.slug = '' then
-    base := left(public.trutrade_slugify(new.name), 40);
-    candidate := base;
-    while exists (select 1 from public.stores where slug = candidate) loop
-      n := n + 1;
-      candidate := base || '-' || n;
-    end loop;
-    new.slug := candidate;
-  end if;
-  return new;
+    AS $$
+declare base text; candidate text; n integer := 1;
+begin
+  if new.slug is null or new.slug = '' then
+    base := left(public.trutrade_slugify(new.name), 40);
+    candidate := base;
+    while exists (select 1 from public.stores where slug = candidate) loop
+      n := n + 1;
+      candidate := base || '-' || n;
+    end loop;
+    new.slug := candidate;
+  end if;
+  return new;
 end $$;
 
 
@@ -380,11 +436,11 @@ end $$;
 
 CREATE FUNCTION "public"."stores_guard_update"() RETURNS "trigger"
     LANGUAGE "plpgsql"
-    AS $$
-begin
-  new.slug := old.slug;
-  new.owner_id := old.owner_id;
-  return new;
+    AS $$
+begin
+  new.slug := old.slug;
+  new.owner_id := old.owner_id;
+  return new;
 end $$;
 
 
@@ -395,22 +451,22 @@ end $$;
 CREATE FUNCTION "public"."sync_profile_phone"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public'
-    AS $$
-begin
-  if new.phone is not null
-     and new.phone_confirmed_at is not null
-     and (
-       old.phone is distinct from new.phone
-       or old.phone_confirmed_at is distinct from new.phone_confirmed_at
-     )
-  then
-    update public.profiles
-       set phone = '+' || new.phone,   -- auth.users stores E.164 without the '+'
-           phone_verified = true
-     where id = new.id;
-  end if;
-  return new;
-end;
+    AS $$
+begin
+  if new.phone is not null
+     and new.phone_confirmed_at is not null
+     and (
+       old.phone is distinct from new.phone
+       or old.phone_confirmed_at is distinct from new.phone_confirmed_at
+     )
+  then
+    update public.profiles
+       set phone = '+' || new.phone,   -- auth.users stores E.164 without the '+'
+           phone_verified = true
+     where id = new.id;
+  end if;
+  return new;
+end;
 $$;
 
 
@@ -420,10 +476,10 @@ $$;
 
 CREATE FUNCTION "public"."trutrade_set_updated_at"() RETURNS "trigger"
     LANGUAGE "plpgsql"
-    AS $$
-begin
-  new.updated_at = now();
-  return new;
+    AS $$
+begin
+  new.updated_at = now();
+  return new;
 end $$;
 
 
@@ -433,13 +489,13 @@ end $$;
 
 CREATE FUNCTION "public"."trutrade_slugify"("txt" "text") RETURNS "text"
     LANGUAGE "sql" IMMUTABLE
-    AS $$
-  select coalesce(
-    nullif(trim(both '-' from regexp_replace(
-      regexp_replace(lower(coalesce(txt, '')), '[''’]', '', 'g'),
-      '[^a-z0-9]+', '-', 'g')), ''),
-    'store'
-  );
+    AS $$
+  select coalesce(
+    nullif(trim(both '-' from regexp_replace(
+      regexp_replace(lower(coalesce(txt, '')), '[''’]', '', 'g'),
+      '[^a-z0-9]+', '-', 'g')), ''),
+    'store'
+  );
 $$;
 
 
@@ -1332,14 +1388,14 @@ CREATE POLICY "Users can view their own profile" ON "public"."profiles" FOR SELE
 -- Name: cart_items cart_delete; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "cart_delete" ON "public"."cart_items" FOR DELETE TO "authenticated" USING ((("user_id" = "auth"."uid"()) AND "public"."is_verified"()));
+CREATE POLICY "cart_delete" ON "public"."cart_items" FOR DELETE TO "authenticated" USING (("user_id" = "auth"."uid"()));
 
 
 --
 -- Name: cart_items cart_insert; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "cart_insert" ON "public"."cart_items" FOR INSERT TO "authenticated" WITH CHECK ((("user_id" = "auth"."uid"()) AND "public"."is_verified"() AND (EXISTS ( SELECT 1
+CREATE POLICY "cart_insert" ON "public"."cart_items" FOR INSERT TO "authenticated" WITH CHECK ((("user_id" = "auth"."uid"()) AND (EXISTS ( SELECT 1
    FROM "public"."products" "p"
   WHERE ("p"."id" = "cart_items"."product_id")))));
 
@@ -1361,7 +1417,7 @@ CREATE POLICY "cart_select" ON "public"."cart_items" FOR SELECT TO "authenticate
 -- Name: cart_items cart_update; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "cart_update" ON "public"."cart_items" FOR UPDATE TO "authenticated" USING ((("user_id" = "auth"."uid"()) AND "public"."is_verified"())) WITH CHECK (("user_id" = "auth"."uid"()));
+CREATE POLICY "cart_update" ON "public"."cart_items" FOR UPDATE TO "authenticated" USING (("user_id" = "auth"."uid"())) WITH CHECK (("user_id" = "auth"."uid"()));
 
 
 --
@@ -1381,14 +1437,14 @@ CREATE POLICY "categories_select" ON "public"."categories" FOR SELECT TO "authen
 -- Name: favourite_stores fav_delete; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "fav_delete" ON "public"."favourite_stores" FOR DELETE TO "authenticated" USING ((("user_id" = "auth"."uid"()) AND "public"."is_verified"()));
+CREATE POLICY "fav_delete" ON "public"."favourite_stores" FOR DELETE TO "authenticated" USING (("user_id" = "auth"."uid"()));
 
 
 --
 -- Name: favourite_stores fav_insert; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "fav_insert" ON "public"."favourite_stores" FOR INSERT TO "authenticated" WITH CHECK ((("user_id" = "auth"."uid"()) AND "public"."is_verified"()));
+CREATE POLICY "fav_insert" ON "public"."favourite_stores" FOR INSERT TO "authenticated" WITH CHECK (("user_id" = "auth"."uid"()));
 
 
 --
@@ -1583,7 +1639,7 @@ ALTER TABLE "public"."reviews" ENABLE ROW LEVEL SECURITY;
 -- Name: reviews reviews_insert; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "reviews_insert" ON "public"."reviews" FOR INSERT TO "authenticated" WITH CHECK ((("buyer_id" = "auth"."uid"()) AND "public"."is_verified"() AND (EXISTS ( SELECT 1
+CREATE POLICY "reviews_insert" ON "public"."reviews" FOR INSERT TO "authenticated" WITH CHECK ((("buyer_id" = "auth"."uid"()) AND (EXISTS ( SELECT 1
    FROM ("public"."orders" "o"
      JOIN "public"."order_items" "oi" ON (("oi"."order_id" = "o"."id")))
   WHERE (("o"."id" = "reviews"."order_id") AND ("o"."buyer_id" = "auth"."uid"()) AND ("o"."status" = 'delivered'::"text") AND ("oi"."product_id" = "reviews"."product_id"))))));
@@ -1706,6 +1762,23 @@ GRANT USAGE ON SCHEMA "public" TO "service_role";
 
 
 --
+-- Name: TABLE "orders"; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."orders" TO "authenticated";
+GRANT ALL ON TABLE "public"."orders" TO "service_role";
+
+
+--
+-- Name: FUNCTION "buyer_confirm_delivery"("p_order" "uuid"); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION "public"."buyer_confirm_delivery"("p_order" "uuid") FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."buyer_confirm_delivery"("p_order" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."buyer_confirm_delivery"("p_order" "uuid") TO "service_role";
+
+
+--
 -- Name: FUNCTION "create_store_for_new_seller"(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -1794,14 +1867,6 @@ GRANT ALL ON FUNCTION "public"."reviews_before_insert"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."reviews_stamp_reply"() TO "anon";
 GRANT ALL ON FUNCTION "public"."reviews_stamp_reply"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."reviews_stamp_reply"() TO "service_role";
-
-
---
--- Name: TABLE "orders"; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."orders" TO "authenticated";
-GRANT ALL ON TABLE "public"."orders" TO "service_role";
 
 
 --
