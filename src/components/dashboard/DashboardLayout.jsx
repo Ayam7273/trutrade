@@ -2,7 +2,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
-import { dashboardNavContent } from '../../data/dashboardContent';
+import { dashboardNavContent, dashboardVerificationContent } from '../../data/dashboardContent';
+import Alert from '../ui/Alert.jsx';
 import { useStore } from '../../lib/storeApi';
 import { useNotifications } from '../../lib/notificationsApi';
 import styles from './DashboardLayout.module.css';
@@ -91,6 +92,9 @@ export default function DashboardLayout() {
           onToggleSidebar={toggleSidebar}
         />
         <main className={styles.content}>
+          {!store.loading && !store.verified ? (
+            <Alert variant="info" className={styles.notice}>{dashboardVerificationContent.hidden}</Alert>
+          ) : null}
           <Suspense fallback={null}>
             <Outlet />
           </Suspense>
