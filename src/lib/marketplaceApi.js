@@ -74,16 +74,15 @@ export async function fetchCart() {
 
 export async function addToCart({ productId, quantity = 1, selectedVariations = null }) {
   const supabase = requireSupabase();
-  const query = supabase
+  // cart_items.selected_variations is NOT NULL with a default of {}, and is part
+  // of the (user, product, variations) unique key, so "no variations" is {}.
+  const variations = selectedVariations ?? {};
+  const { data: existing } = await supabase
     .from('cart_items')
     .select('id, quantity')
-    .eq('product_id', productId);
-  if (selectedVariations) {
-    query.eq('selected_variations', JSON.stringify(selectedVariations));
-  } else {
-    query.is('selected_variations', null);
-  }
-  const { data: existing } = await query.maybeSingle();
+    .eq('product_id', productId)
+    .eq('selected_variations', JSON.stringify(variations))
+    .maybeSingle();
 
   if (existing) {
     const newQty = Math.min(99, existing.quantity + quantity);
@@ -97,7 +96,7 @@ export async function addToCart({ productId, quantity = 1, selectedVariations = 
 
   const { data, error } = await supabase
     .from('cart_items')
-    .insert({ product_id: productId, quantity, selected_variations: selectedVariations })
+    .insert({ product_id: productId, quantity, selected_variations: variations })
     .select()
     .single();
   if (error) throw error;

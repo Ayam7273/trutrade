@@ -27,6 +27,11 @@ export const dashboardNavContent = {
   },
 };
 
+export const dashboardVerificationContent = {
+  hidden:
+    'Your store is not visible to buyers yet. During the beta, the TruTrade team verifies each seller before their store goes live. You can set up your store and add products in the meantime.',
+};
+
 export const dashboardTopbarContent = {
   openMenu: 'Open menu',
   closeMenu: 'Close menu',
