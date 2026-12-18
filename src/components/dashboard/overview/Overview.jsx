@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Box, Coins, ShoppingBag, Star } from 'lucide-react';
 import OverviewHeader from './OverviewHeader.jsx';
 import StatCard from '../StatCard.jsx';
@@ -13,12 +13,7 @@ import PayoutSummary from './PayoutSummary.jsx';
 import RecentReviews from './RecentReviews.jsx';
 import { overviewContent as content } from '../../../data/dashboardContent';
 import { formatDelta, formatMoney, formatNumber } from '../../../lib/format';
-import {
-  mockSalesSeries,
-  mockStats,
-  mockStorePerformance,
-  mockTopProducts,
-} from '../../../lib/dashboardMock';
+import { overviewStats, salesSeries, storePerformance, topProducts } from '../../../lib/overviewStats';
 import { useStore } from '../../../lib/storeApi';
 import { useReviews } from '../../../lib/reviewsApi';
 import { useProducts } from '../../../lib/productsApi';
@@ -33,7 +28,8 @@ const BREAKDOWN_ORDER = ['pending', 'processing', 'shipped', 'delivered', 'cance
 export default function Overview() {
   const store = useStore();
   const reviews = useReviews();
-  const lowStock = useProducts()
+  const products = useProducts();
+  const lowStock = products
     .filter((product) => product.status === 'active' && stockLevel(product) === 'low')
     .map((product) => ({ id: product.id, name: product.name, left: product.stock }));
   const orders = useOrders();
@@ -50,7 +46,11 @@ export default function Overview() {
     next: { amount: withdrawal.nextAmount, date: withdrawal.estimatedDate },
   };
   const [period, setPeriod] = useState('month');
-  const stats = mockStats[period];
+  const source = useMemo(() => ({ orders, products, reviews }), [orders, products, reviews]);
+  const stats = useMemo(() => overviewStats(period, source), [period, source]);
+  const series = useMemo(() => salesSeries(orders), [orders]);
+  const performance = useMemo(() => storePerformance(source), [source]);
+  const best = useMemo(() => topProducts(source), [source]);
   const comparison = content.comparison[period];
 
   const cards = [
@@ -102,7 +102,7 @@ export default function Overview() {
       </div>
 
       <div className={styles.charts}>
-        <SalesOverview series={mockSalesSeries} />
+        <SalesOverview series={series} />
         <OrderOverview breakdown={breakdown} />
       </div>
 
@@ -110,11 +110,11 @@ export default function Overview() {
 
       <div className={styles.bottom}>
         <div className={styles.column}>
-          <StorePerformance performance={mockStorePerformance} />
+          <StorePerformance performance={performance} />
           <QuickActions />
         </div>
         <div className={styles.column}>
-          <TopProducts products={mockTopProducts} />
+          <TopProducts products={best} />
         </div>
         <div className={styles.column}>
           <LowStockAlert items={lowStock} />

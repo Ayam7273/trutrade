@@ -6,8 +6,7 @@ import ReviewStats from './ReviewStats.jsx';
 import ReviewCard from './ReviewCard.jsx';
 import { reviewsPageContent as content } from '../../../data/dashboardContent';
 import { fill } from '../../../lib/format';
-import { mockReviewTrend } from '../../../lib/dashboardMock';
-import { useReviews } from '../../../lib/reviewsApi';
+import { reviewTrend, useReviews, useReviewsStatus } from '../../../lib/reviewsApi';
 import utils from '../../../styles/utilities.module.css';
 import styles from './Reviews.module.css';
 
@@ -15,6 +14,7 @@ const PAGE_SIZE = 10;
 
 export default function Reviews() {
   const reviews = useReviews();
+  const loadStatus = useReviewsStatus();
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(1);
 
@@ -40,7 +40,7 @@ export default function Reviews() {
   return (
     <div className={styles.page}>
       <PageHeader title={content.title} subtitle={content.subtitle} />
-      <ReviewStats reviews={reviews} trend={mockReviewTrend} />
+      <ReviewStats reviews={reviews} trend={reviewTrend(reviews)} />
 
       <section id="reviews-list" className={styles.card} aria-labelledby="reviews-list-heading">
         <h2 id="reviews-list-heading" className={utils.srOnly}>{content.listLabel}</h2>
@@ -56,7 +56,11 @@ export default function Reviews() {
           variant="chips"
         />
 
-        {visible.length === 0 ? (
+        {loadStatus !== 'ready' && reviews.length === 0 ? (
+          <p className={styles.empty} role={loadStatus === 'error' ? 'alert' : 'status'}>
+            {loadStatus === 'error' ? content.loadError : content.loading}
+          </p>
+        ) : visible.length === 0 ? (
           <p className={styles.empty} role="status">
             {filter === 'all' ? content.empty : content.emptyFiltered}
           </p>
