@@ -24,3 +24,6 @@ _shots
 *.sln
 *.sw?
 .env
+
+# Supabase CLI local state (linked project, CLI version)
+supabase/.temp

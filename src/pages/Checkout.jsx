@@ -106,8 +106,8 @@ function CheckoutView({ storeId, items, user, profile }) {
       );
       const { authorizationUrl } = await startCheckout({ storeId, delivery });
       window.location.assign(authorizationUrl);
-    } catch {
-      setNotice({ variant: 'error', text: content.errors.payment });
+    } catch (error) {
+      setNotice({ variant: 'error', text: content.errors.codes[error?.code] ?? content.errors.payment });
       setSubmitting(false);
     }
   }
@@ -146,6 +146,7 @@ function CheckoutView({ storeId, items, user, profile }) {
               {content.payNote}{' '}
               <Link to={content.refundsHref} target="_blank" className={styles.payLink}>{content.refundsLink}</Link>
             </p>
+            <p className={styles.payNote}>{content.currencyNote}</p>
           </CheckoutSummary>
         </div>
       </form>
