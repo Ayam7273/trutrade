@@ -51,6 +51,14 @@ export const checkoutContent = {
     postcode: 'Enter a valid UK postcode.',
     form: 'Check the highlighted fields and try again.',
     payment: 'We could not start your payment. Your card has not been charged. Please try again.',
+    // Keyed by the error code place-order returns.
+    codes: {
+      empty_cart: 'The items for this order are no longer in your cart. Go back to your cart and try again.',
+      unavailable: 'Some items are no longer available, or there is not enough stock. Check your cart and try again.',
+      store_unavailable: 'This store is not taking orders right now. Your card has not been charged.',
+      invalid_delivery: 'Check your delivery details and try again.',
+      buyer_only: 'Only buyer accounts can place orders.',
+    },
   },
 
   summary: {
@@ -68,8 +76,48 @@ export const checkoutContent = {
   pay: 'Pay {amount} securely',
   paying: 'Redirecting to Paystack…',
   payNote: 'You will be taken to Paystack to pay. TruTrade holds your payment in escrow until you confirm delivery.',
+  currencyNote: 'Paystack may show the amount in another currency, such as Nigerian naira. Your bank converts it, so your statement may differ slightly.',
   notOpen: 'Payments are not open yet. Your cart is saved, so you can complete this order once payments go live.',
   refundsLink: 'Refund & Dispute Policy',
   refundsHref: '/refunds',
   securedBy: 'Secured by TruTrade Escrow',
+
+  // /checkout/complete, where Paystack sends the buyer back.
+  complete: {
+    title: 'Payment',
+    checking: 'Checking your payment with Paystack…',
+    missing: {
+      title: 'No payment to check',
+      body: 'We could not find a payment reference in this link.',
+    },
+    paid: {
+      title: 'Payment received',
+      body: 'Thank you! Order #{order} is paid and has been sent to the seller. TruTrade holds your payment until you confirm the order arrived.',
+    },
+    pending: {
+      title: 'Payment still processing',
+      body: 'Paystack has not confirmed your payment yet. This can take a few minutes. Check My Orders shortly; you will not be charged twice.',
+    },
+    notPaid: {
+      title: 'Payment not completed',
+      body: 'Your payment did not go through and you have not been charged. Your cart is saved, so you can try again.',
+    },
+    review: {
+      title: 'We are checking your payment',
+      body: 'We received a payment for order #{order} but need to check it before sending the order to the seller. We will contact you by email.',
+    },
+    refunded: {
+      title: 'Order refunded',
+      body: 'Order #{order} was cancelled and refunded.',
+    },
+    error: {
+      title: 'We could not check your payment',
+      body: 'Something went wrong while checking. If you paid, your order will appear in My Orders shortly.',
+    },
+    ordersAction: 'Go to My Orders',
+    ordersHref: '/orders',
+    cartAction: 'Back to Cart',
+    cartHref: '/cart',
+    retry: 'Check again',
+  },
 };

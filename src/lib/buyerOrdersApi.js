@@ -6,6 +6,8 @@
 import { requireSupabase } from './supabaseClient';
 import { createUserCache } from './userCache';
 
+const UNPAID_VISIBLE_MS = 24 * 60 * 60 * 1000;
+
 function mapOrder(row) {
   const events = [...(row.order_events ?? [])].sort((a, b) => new Date(a.at) - new Date(b.at));
   const shipped = [...events].reverse().find((event) => event.event === 'shipped');
@@ -44,7 +46,12 @@ const cache = createUserCache({
       .eq('buyer_id', session.user.id)
       .order('created_at', { ascending: false });
     if (error) throw error;
-    return (data ?? []).map(mapOrder);
+    // An unpaid order is a checkout that went to Paystack but was not paid.
+    // Keep recent ones (a payment may still be confirming); hide the rest.
+    const cutoff = Date.now() - UNPAID_VISIBLE_MS;
+    return (data ?? [])
+      .filter((row) => row.payment_status !== 'unpaid' || new Date(row.created_at).getTime() >= cutoff)
+      .map(mapOrder);
   },
 });
 

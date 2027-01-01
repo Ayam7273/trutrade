@@ -58,3 +58,64 @@ verified to use their cart, favourites or reviews.
 
 `functions/start-verification` and `functions/yoti-webhook` are scaffolds and
 are not deployed.
+
+### Paystack checkout
+
+| Function | Called by | What it does |
+| --- | --- | --- |
+| `place-order` | Checkout page (signed-in buyer) | Creates an unpaid order from the cart (prices and stock read from the database) and starts a Paystack payment. |
+| `verify-payment` | `/checkout/complete` | Checks the payment with Paystack's API and marks the order paid. |
+| `paystack-webhook` | Paystack | Same as verify-payment, triggered by Paystack's `charge.success` event. Refund, dispute and transfer events are only logged for now. |
+
+The database side is `migrations/20261229_paystack_checkout.sql`
+(`create_checkout_order`, `mark_order_paid`, server-only).
+
+Secrets (Supabase → Edge Functions → Secrets). Never put these in `.env` or git.
+
+| Secret | Value |
+| --- | --- |
+| `PAYSTACK_SECRET_KEY` | `sk_test_…` while testing, `sk_live_…` at launch |
+| `PAYSTACK_WEBHOOK_SECRET` | `whsec_…` if Paystack gave one for the webhook |
+| `PAYSTACK_CURRENCY` | Currency Paystack charges in, e.g. `NGN` |
+| `GBP_EXCHANGE_RATE` | Units of that currency per £1, e.g. `2000`. Team decision. |
+| `SITE_URLS` | Sites allowed to start a payment, comma-separated, e.g. `http://localhost:5173,https://<production domain>` |
+| `ESCROW_FEE_RATE` | Optional, default `0.05`. Must match `src/lib/marketplace.js`. |
+
+Deploy (needs the CLI signed in to the account that owns the project;
+`--use-api` means Docker is not needed):
+
+```
+npx supabase functions deploy place-order --project-ref wgmjrzwinseogzwxsurw --use-api
+npx supabase functions deploy verify-payment --project-ref wgmjrzwinseogzwxsurw --use-api
+npx supabase functions deploy paystack-webhook --project-ref wgmjrzwinseogzwxsurw --use-api --no-verify-jwt
+```
+
+Paystack webhook URL (Developers → Webhooks, event `charge.success` at least):
+`https://wgmjrzwinseogzwxsurw.supabase.co/functions/v1/paystack-webhook`
+
+If a payment shows "AMOUNT OR CURRENCY MISMATCH" in the function logs, the
+order stays unpaid on purpose: check it in Paystack and the database by hand.
+
+## Email (must be done before the public beta)
+
+Supabase's built-in email only delivers to members of the Supabase
+organisation and sends at most 2 emails an hour, so strangers cannot confirm
+their sign-up. Set up custom SMTP once the company domain is ready:
+
+1. Create an account with an email provider (for example Resend) and add the
+   company domain. Add the DNS records it gives you (SPF, DKIM, and ideally
+   DMARC) at the domain registrar, and wait until the provider shows the
+   domain as verified.
+2. Create an SMTP password / API key in the provider. Treat it as a secret:
+   it goes only into the Supabase dashboard, never into `.env` or git.
+3. Supabase → Authentication → Emails → SMTP Settings: turn on custom SMTP and
+   enter host, port, username and password from the provider. Sender email:
+   `no-reply@<domain>`, sender name: `TruTrade`.
+4. Supabase → Authentication → Rate Limits: check the email limit (custom SMTP
+   starts at about 30 an hour) and raise it if the provider allows.
+5. Supabase → Authentication → Emails → Templates: paste
+   `email-templates/confirm-signup.html` into "Confirm signup" and
+   `email-templates/reset-password.html` into "Reset password". The subject
+   line is in the comment at the top of each file.
+6. Test: sign up with an address outside the team, confirm the email arrives
+   (check spam), click the link, and run "Forgot password" once.

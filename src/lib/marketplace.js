@@ -1,4 +1,6 @@
-export const ESCROW_FEE_RATE = 0.05; // confirm actual rate
+// Must match the ESCROW_FEE_RATE secret of the place-order Edge Function
+// (default 0.05), which is what buyers are actually charged. Team to confirm.
+export const ESCROW_FEE_RATE = 0.05;
 
 export function groupCartByStore(items) {
   const groups = {};
@@ -16,7 +18,8 @@ export function cartTotals(items) {
     const price = item.products?.price ?? 0;
     return sum + price * item.quantity;
   }, 0);
-  const escrowFee = Math.round(subtotal * ESCROW_FEE_RATE * 100) / 100;
+  // Work in pence so this rounds the same way as the database's round(x, 2).
+  const escrowFee = Math.round(Math.round(subtotal * 100) * ESCROW_FEE_RATE) / 100;
   const total = Math.round((subtotal + escrowFee) * 100) / 100;
   return { subtotal, escrowFee, total };
 }

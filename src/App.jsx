@@ -26,6 +26,7 @@ import StoreFront from './pages/StoreFront.jsx';
 import Cart from './pages/Cart.jsx';
 import Checkout from './pages/Checkout.jsx';
 import Orders from './pages/Orders.jsx';
+import CheckoutComplete from './pages/CheckoutComplete.jsx';
 import DashboardLayout from './components/dashboard/DashboardLayout.jsx';
 import { withdrawalAccountPlaceholder } from './data/dashboardContent';
 
@@ -79,9 +80,10 @@ export default function App() {
                 <Route path="/welcome" element={<Welcome />} />
                 <Route path="/verify" element={<Verify />} />
 
-                {/* Buyer order history, in the marketplace layout. */}
+                {/* Buyer order history and the Paystack return page, in the marketplace layout. */}
                 <Route element={<MarketplaceLayout />}>
                   <Route path="/orders" element={<Orders />} />
+                  <Route path="/checkout/complete" element={<CheckoutComplete />} />
                 </Route>
 
                 {/* Seller-only area. Buyers are redirected to /marketplace by RequireRole. */}
