@@ -54,8 +54,8 @@ export const servicesGridContent = {
     },
     {
       id: 'verified',
-      title: 'Verified User Network',
-      body: 'Every buyer and seller on TruTrade goes through identity verification before their first transaction.',
+      title: 'Verified Seller Network',
+      body: 'Every seller on TruTrade is reviewed by our team before their store goes live.',
       icon: 'BadgeCheck',
       tone: 'light',
       badge: 'teal',
@@ -70,8 +70,8 @@ export const howItWorksContent = {
   steps: [
     {
       number: '01',
-      title: 'Create & Verify',
-      body: "Sign up and verify your identity in minutes - it's the first layer of trust for every transaction.",
+      title: 'Create Your Account',
+      body: 'Sign up in minutes. Sellers are reviewed by our team before their store goes live - the first layer of trust for every transaction.',
     },
     {
       number: '02',

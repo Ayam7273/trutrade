@@ -6,6 +6,7 @@ import { CartProvider } from './contexts/CartContext.jsx';
 import RequireAuth from './components/routing/RequireAuth.jsx';
 import RequireRole from './components/routing/RequireRole.jsx';
 import RoleGate from './components/routing/RoleGate.jsx';
+import HomeRedirect from './components/routing/HomeRedirect.jsx';
 import MarketplaceLayout from './components/marketplace/MarketplaceLayout.jsx';
 import Home from './pages/Home.jsx';
 import About from './pages/About.jsx';
@@ -19,7 +20,6 @@ import Login from './pages/Login.jsx';
 import SignUp from './pages/SignUp.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
-import Verify from './pages/Verify.jsx';
 import Welcome from './pages/Welcome.jsx';
 import Marketplace from './pages/Marketplace.jsx';
 import StoreFront from './pages/StoreFront.jsx';
@@ -75,10 +75,11 @@ export default function App() {
                 <Route path="/checkout" element={<Checkout />} />
               </Route>
 
-              {/* Signed-in users only. Buyers and sellers can both reach /verify. */}
+              {/* Signed-in users only. */}
               <Route element={<RequireAuth />}>
                 <Route path="/welcome" element={<Welcome />} />
-                <Route path="/verify" element={<Verify />} />
+                {/* Identity checks (Yoti) are off for the beta; old links go home. */}
+                <Route path="/verify" element={<HomeRedirect />} />
 
                 {/* Buyer order history and the Paystack return page, in the marketplace layout. */}
                 <Route element={<MarketplaceLayout />}>

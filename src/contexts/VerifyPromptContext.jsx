@@ -43,9 +43,6 @@ export function useGatedAction() {
 }
 
 export function useCanInteract() {
-  const { session, profile } = useAuth();
-  return {
-    signedIn: !!session,
-    verified: profile?.verification_status === 'verified',
-  };
+  const { session } = useAuth();
+  return { signedIn: !!session };
 }

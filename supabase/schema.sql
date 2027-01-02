@@ -1,8 +1,7 @@
 -- TruTrade database structure (public schema), exported from the live Supabase
--- project with pg_dump --schema-only on 2026-12-18. Structure only, no data.
+-- project with pg_dump --schema-only on 2027-01-02. Structure only, no data.
 -- Regenerate after any change made in the Supabase dashboard so git stays the
 -- record of what is live. See supabase/README.md.
-
 --
 -- PostgreSQL database dump
 --
@@ -592,6 +591,135 @@ $$;
 
 
 --
+-- Name: favourite_stores; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE "public"."favourite_stores" (
+    "user_id" "uuid" DEFAULT "auth"."uid"() NOT NULL,
+    "store_id" "uuid" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
+);
+
+
+--
+-- Name: products; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE "public"."products" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "code" bigint NOT NULL,
+    "store_id" "uuid" NOT NULL,
+    "category" "text",
+    "name" "text" NOT NULL,
+    "description" "text" DEFAULT ''::"text" NOT NULL,
+    "price" numeric(14,2) DEFAULT 0 NOT NULL,
+    "compare_at_price" numeric(14,2),
+    "discount" smallint,
+    "stock" integer DEFAULT 0 NOT NULL,
+    "status" "text" DEFAULT 'active'::"text" NOT NULL,
+    "currency" "text" DEFAULT 'GBP'::"text" NOT NULL,
+    "variations" "jsonb" DEFAULT '[]'::"jsonb" NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "products_check" CHECK ((("compare_at_price" IS NULL) OR ("compare_at_price" > "price"))),
+    CONSTRAINT "products_check1" CHECK ((("status" <> 'active'::"text") OR ("price" > (0)::numeric))),
+    CONSTRAINT "products_description_check" CHECK (("char_length"("description") <= 1000)),
+    CONSTRAINT "products_discount_check" CHECK ((("discount" IS NULL) OR (("discount" >= 0) AND ("discount" <= 90)))),
+    CONSTRAINT "products_gbp_only" CHECK (("currency" = 'GBP'::"text")),
+    CONSTRAINT "products_name_check" CHECK ((("char_length"("name") >= 1) AND ("char_length"("name") <= 120))),
+    CONSTRAINT "products_price_check" CHECK (("price" >= (0)::numeric)),
+    CONSTRAINT "products_status_check" CHECK (("status" = ANY (ARRAY['active'::"text", 'draft'::"text", 'hidden'::"text"]))),
+    CONSTRAINT "products_stock_check" CHECK (("stock" >= 0)),
+    CONSTRAINT "products_variations_check" CHECK (("jsonb_typeof"("variations") = 'array'::"text"))
+);
+
+
+--
+-- Name: reviews; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE "public"."reviews" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "review_number" bigint NOT NULL,
+    "store_id" "uuid" NOT NULL,
+    "product_id" "uuid",
+    "product_name" "text" NOT NULL,
+    "order_id" "uuid",
+    "buyer_id" "uuid" DEFAULT "auth"."uid"() NOT NULL,
+    "author_name" "text" NOT NULL,
+    "rating" smallint NOT NULL,
+    "body" "text" DEFAULT ''::"text" NOT NULL,
+    "reply_body" "text",
+    "replied_at" timestamp with time zone,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "reviews_body_check" CHECK (("char_length"("body") <= 2000)),
+    CONSTRAINT "reviews_rating_check" CHECK ((("rating" >= 1) AND ("rating" <= 5))),
+    CONSTRAINT "reviews_reply_body_check" CHECK (("char_length"("reply_body") <= 1000))
+);
+
+
+--
+-- Name: stores; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE "public"."stores" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "owner_id" "uuid" NOT NULL,
+    "slug" "text" NOT NULL,
+    "name" "text" NOT NULL,
+    "category" "text",
+    "description" "text",
+    "email" "text",
+    "phone" "text",
+    "location" "text",
+    "logo_url" "text",
+    "banner_url" "text",
+    "currency" "text" DEFAULT 'GBP'::"text" NOT NULL,
+    "is_active" boolean DEFAULT true NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "stores_description_check" CHECK (("char_length"("description") <= 500)),
+    CONSTRAINT "stores_gbp_only" CHECK (("currency" = 'GBP'::"text")),
+    CONSTRAINT "stores_name_check" CHECK ((("char_length"("name") >= 2) AND ("char_length"("name") <= 60))),
+    CONSTRAINT "stores_slug_check" CHECK (("slug" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::"text"))
+);
+
+
+--
+-- Name: store_stats; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW "public"."store_stats" AS
+ SELECT "id" AS "store_id",
+    (( SELECT "count"(*) AS "count"
+           FROM "public"."products" "p"
+          WHERE (("p"."store_id" = "s"."id") AND ("p"."status" = 'active'::"text"))))::integer AS "product_count",
+    (( SELECT "count"(*) AS "count"
+           FROM "public"."favourite_stores" "f"
+          WHERE ("f"."store_id" = "s"."id")))::integer AS "followers",
+    (( SELECT "count"(*) AS "count"
+           FROM "public"."reviews" "r"
+          WHERE ("r"."store_id" = "s"."id")))::integer AS "review_count",
+    ( SELECT "round"("avg"("r"."rating"), 1) AS "round"
+           FROM "public"."reviews" "r"
+          WHERE ("r"."store_id" = "s"."id")) AS "rating"
+   FROM "public"."stores" "s"
+  WHERE (("owner_id" = "auth"."uid"()) OR ("is_active" AND "public"."is_user_verified"("owner_id")));
+
+
+--
+-- Name: store_stats("public"."stores"); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION "public"."store_stats"("public"."stores") RETURNS SETOF "public"."store_stats"
+    LANGUAGE "sql" STABLE ROWS 1
+    SET "search_path" TO 'public'
+    AS $_$
+  select * from public.store_stats where store_id = $1.id;
+$_$;
+
+
+--
 -- Name: stores_before_insert(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -710,17 +838,6 @@ CREATE TABLE "public"."categories" (
 
 
 --
--- Name: favourite_stores; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE "public"."favourite_stores" (
-    "user_id" "uuid" DEFAULT "auth"."uid"() NOT NULL,
-    "store_id" "uuid" NOT NULL,
-    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL
-);
-
-
---
 -- Name: notifications; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -800,90 +917,6 @@ CREATE TABLE "public"."product_images" (
 
 
 --
--- Name: products; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE "public"."products" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "code" bigint NOT NULL,
-    "store_id" "uuid" NOT NULL,
-    "category" "text",
-    "name" "text" NOT NULL,
-    "description" "text" DEFAULT ''::"text" NOT NULL,
-    "price" numeric(14,2) DEFAULT 0 NOT NULL,
-    "compare_at_price" numeric(14,2),
-    "discount" smallint,
-    "stock" integer DEFAULT 0 NOT NULL,
-    "status" "text" DEFAULT 'active'::"text" NOT NULL,
-    "currency" "text" DEFAULT 'GBP'::"text" NOT NULL,
-    "variations" "jsonb" DEFAULT '[]'::"jsonb" NOT NULL,
-    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    CONSTRAINT "products_check" CHECK ((("compare_at_price" IS NULL) OR ("compare_at_price" > "price"))),
-    CONSTRAINT "products_check1" CHECK ((("status" <> 'active'::"text") OR ("price" > (0)::numeric))),
-    CONSTRAINT "products_description_check" CHECK (("char_length"("description") <= 1000)),
-    CONSTRAINT "products_discount_check" CHECK ((("discount" IS NULL) OR (("discount" >= 0) AND ("discount" <= 90)))),
-    CONSTRAINT "products_gbp_only" CHECK (("currency" = 'GBP'::"text")),
-    CONSTRAINT "products_name_check" CHECK ((("char_length"("name") >= 1) AND ("char_length"("name") <= 120))),
-    CONSTRAINT "products_price_check" CHECK (("price" >= (0)::numeric)),
-    CONSTRAINT "products_status_check" CHECK (("status" = ANY (ARRAY['active'::"text", 'draft'::"text", 'hidden'::"text"]))),
-    CONSTRAINT "products_stock_check" CHECK (("stock" >= 0)),
-    CONSTRAINT "products_variations_check" CHECK (("jsonb_typeof"("variations") = 'array'::"text"))
-);
-
-
---
--- Name: reviews; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE "public"."reviews" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "review_number" bigint NOT NULL,
-    "store_id" "uuid" NOT NULL,
-    "product_id" "uuid",
-    "product_name" "text" NOT NULL,
-    "order_id" "uuid",
-    "buyer_id" "uuid" DEFAULT "auth"."uid"() NOT NULL,
-    "author_name" "text" NOT NULL,
-    "rating" smallint NOT NULL,
-    "body" "text" DEFAULT ''::"text" NOT NULL,
-    "reply_body" "text",
-    "replied_at" timestamp with time zone,
-    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    CONSTRAINT "reviews_body_check" CHECK (("char_length"("body") <= 2000)),
-    CONSTRAINT "reviews_rating_check" CHECK ((("rating" >= 1) AND ("rating" <= 5))),
-    CONSTRAINT "reviews_reply_body_check" CHECK (("char_length"("reply_body") <= 1000))
-);
-
-
---
--- Name: stores; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE "public"."stores" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "owner_id" "uuid" NOT NULL,
-    "slug" "text" NOT NULL,
-    "name" "text" NOT NULL,
-    "category" "text",
-    "description" "text",
-    "email" "text",
-    "phone" "text",
-    "location" "text",
-    "logo_url" "text",
-    "banner_url" "text",
-    "currency" "text" DEFAULT 'GBP'::"text" NOT NULL,
-    "is_active" boolean DEFAULT true NOT NULL,
-    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    CONSTRAINT "stores_description_check" CHECK (("char_length"("description") <= 500)),
-    CONSTRAINT "stores_gbp_only" CHECK (("currency" = 'GBP'::"text")),
-    CONSTRAINT "stores_name_check" CHECK ((("char_length"("name") >= 2) AND ("char_length"("name") <= 60))),
-    CONSTRAINT "stores_slug_check" CHECK (("slug" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::"text"))
-);
-
-
---
 -- Name: product_ratings; Type: VIEW; Schema: public; Owner: -
 --
 
@@ -957,28 +990,6 @@ CREATE TABLE "public"."store_categories" (
     "name" "text" NOT NULL,
     "sort_order" integer DEFAULT 0 NOT NULL
 );
-
-
---
--- Name: store_stats; Type: VIEW; Schema: public; Owner: -
---
-
-CREATE VIEW "public"."store_stats" AS
- SELECT "id" AS "store_id",
-    (( SELECT "count"(*) AS "count"
-           FROM "public"."products" "p"
-          WHERE (("p"."store_id" = "s"."id") AND ("p"."status" = 'active'::"text"))))::integer AS "product_count",
-    (( SELECT "count"(*) AS "count"
-           FROM "public"."favourite_stores" "f"
-          WHERE ("f"."store_id" = "s"."id")))::integer AS "followers",
-    (( SELECT "count"(*) AS "count"
-           FROM "public"."reviews" "r"
-          WHERE ("r"."store_id" = "s"."id")))::integer AS "review_count",
-    ( SELECT "round"("avg"("r"."rating"), 1) AS "round"
-           FROM "public"."reviews" "r"
-          WHERE ("r"."store_id" = "s"."id")) AS "rating"
-   FROM "public"."stores" "s"
-  WHERE (("owner_id" = "auth"."uid"()) OR ("is_active" AND "public"."is_user_verified"("owner_id")));
 
 
 --
@@ -2095,6 +2106,66 @@ GRANT ALL ON FUNCTION "public"."set_updated_at"() TO "service_role";
 
 
 --
+-- Name: TABLE "favourite_stores"; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE "public"."favourite_stores" TO "authenticated";
+GRANT ALL ON TABLE "public"."favourite_stores" TO "service_role";
+
+
+--
+-- Name: TABLE "products"; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."products" TO "anon";
+GRANT ALL ON TABLE "public"."products" TO "authenticated";
+GRANT ALL ON TABLE "public"."products" TO "service_role";
+
+
+--
+-- Name: TABLE "reviews"; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."reviews" TO "anon";
+GRANT SELECT,INSERT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."reviews" TO "authenticated";
+GRANT ALL ON TABLE "public"."reviews" TO "service_role";
+
+
+--
+-- Name: COLUMN "reviews"."reply_body"; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT UPDATE("reply_body") ON TABLE "public"."reviews" TO "authenticated";
+
+
+--
+-- Name: TABLE "stores"; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."stores" TO "anon";
+GRANT ALL ON TABLE "public"."stores" TO "authenticated";
+GRANT ALL ON TABLE "public"."stores" TO "service_role";
+
+
+--
+-- Name: TABLE "store_stats"; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE "public"."store_stats" TO "anon";
+GRANT ALL ON TABLE "public"."store_stats" TO "authenticated";
+GRANT ALL ON TABLE "public"."store_stats" TO "service_role";
+
+
+--
+-- Name: FUNCTION "store_stats"("public"."stores"); Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON FUNCTION "public"."store_stats"("public"."stores") TO "anon";
+GRANT ALL ON FUNCTION "public"."store_stats"("public"."stores") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."store_stats"("public"."stores") TO "service_role";
+
+
+--
 -- Name: FUNCTION "stores_before_insert"(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -2157,14 +2228,6 @@ GRANT ALL ON TABLE "public"."categories" TO "service_role";
 
 
 --
--- Name: TABLE "favourite_stores"; Type: ACL; Schema: public; Owner: -
---
-
-GRANT ALL ON TABLE "public"."favourite_stores" TO "authenticated";
-GRANT ALL ON TABLE "public"."favourite_stores" TO "service_role";
-
-
---
 -- Name: TABLE "notifications"; Type: ACL; Schema: public; Owner: -
 --
 
@@ -2211,40 +2274,6 @@ GRANT ALL ON SEQUENCE "public"."orders_order_number_seq" TO "service_role";
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."product_images" TO "anon";
 GRANT ALL ON TABLE "public"."product_images" TO "authenticated";
 GRANT ALL ON TABLE "public"."product_images" TO "service_role";
-
-
---
--- Name: TABLE "products"; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."products" TO "anon";
-GRANT ALL ON TABLE "public"."products" TO "authenticated";
-GRANT ALL ON TABLE "public"."products" TO "service_role";
-
-
---
--- Name: TABLE "reviews"; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."reviews" TO "anon";
-GRANT SELECT,INSERT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."reviews" TO "authenticated";
-GRANT ALL ON TABLE "public"."reviews" TO "service_role";
-
-
---
--- Name: COLUMN "reviews"."reply_body"; Type: ACL; Schema: public; Owner: -
---
-
-GRANT UPDATE("reply_body") ON TABLE "public"."reviews" TO "authenticated";
-
-
---
--- Name: TABLE "stores"; Type: ACL; Schema: public; Owner: -
---
-
-GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."stores" TO "anon";
-GRANT ALL ON TABLE "public"."stores" TO "authenticated";
-GRANT ALL ON TABLE "public"."stores" TO "service_role";
 
 
 --
@@ -2318,15 +2347,6 @@ GRANT ALL ON SEQUENCE "public"."reviews_review_number_seq" TO "service_role";
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."store_categories" TO "anon";
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."store_categories" TO "authenticated";
 GRANT ALL ON TABLE "public"."store_categories" TO "service_role";
-
-
---
--- Name: TABLE "store_stats"; Type: ACL; Schema: public; Owner: -
---
-
-GRANT ALL ON TABLE "public"."store_stats" TO "anon";
-GRANT ALL ON TABLE "public"."store_stats" TO "authenticated";
-GRANT ALL ON TABLE "public"."store_stats" TO "service_role";
 
 
 --

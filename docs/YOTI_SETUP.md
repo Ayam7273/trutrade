@@ -6,6 +6,8 @@ Identity verification is separate from the signup confirmation email. Confirming
 
 The browser cannot write `verification_status`. A database trigger and column grants block that. Only the Edge Functions, using the service-role key, may change it.
 
+> **Paused for the beta (January 2027).** Identity checks are hidden from buyers while Yoti is not connected. During the beta, sellers are reviewed by the team instead, with `supabase/admin/verify-seller.sql`. The frontend pieces in the table below (`Verify.jsx`, `Verify.module.css`, `verificationApi.js`, `UnverifiedBanner`) were deleted, and `/verify` now redirects home. To bring them back, find the deleting commit with `git log --diff-filter=D --oneline -- src/pages/Verify.jsx`, restore them with `git checkout <commit>^ -- <paths>`, then put the `/verify` route, the marketplace banner and the header's "My Account" link back. The Edge Function scaffolds were not touched.
+
 ## What is already in the project
 
 | Piece | Role |

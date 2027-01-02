@@ -46,16 +46,10 @@ export default function MarketplaceHeader() {
     navigate(`/marketplace?${params.toString()}`);
   }
 
-  function merchantHref() {
-    if (!session) return '/signup';
-    if (profile?.role === 'seller') return '/dashboard';
-    return '/verify';
-  }
-
-  function accountHref() {
-    if (profile?.role === 'seller') return '/dashboard';
-    return '/verify';
-  }
+  const isSeller = profile?.role === 'seller';
+  // Signed-in buyers can't switch to selling from here, so they don't see the link.
+  const merchantHref = !session ? '/signup' : isSeller ? '/dashboard' : null;
+  const accountHref = isSeller ? '/dashboard' : '/orders';
 
   async function handleSignOut() {
     setProfileOpen(false);
@@ -85,9 +79,11 @@ export default function MarketplaceHeader() {
           </form>
 
           <div className={styles.actions}>
-            <Link to={merchantHref()} className={styles.merchantLink}>
-              Become a Merchant
-            </Link>
+            {merchantHref ? (
+              <Link to={merchantHref} className={styles.merchantLink}>
+                Become a Merchant
+              </Link>
+            ) : null}
 
             <Link
               to="/cart"
@@ -121,23 +117,13 @@ export default function MarketplaceHeader() {
                     </div>
                     <div className={styles.dropdownDivider} />
                     <Link
-                      to={accountHref()}
+                      to={accountHref}
                       className={styles.dropdownItem}
                       role="menuitem"
                       onClick={() => setProfileOpen(false)}
                     >
-                      {profile?.role === 'seller' ? 'Dashboard' : 'My Account'}
+                      {isSeller ? 'Dashboard' : buyerOrdersContent.navLabel}
                     </Link>
-                    {profile?.role !== 'seller' ? (
-                      <Link
-                        to="/orders"
-                        className={styles.dropdownItem}
-                        role="menuitem"
-                        onClick={() => setProfileOpen(false)}
-                      >
-                        {buyerOrdersContent.navLabel}
-                      </Link>
-                    ) : null}
                     <button
                       type="button"
                       className={styles.dropdownSignOut}
@@ -195,31 +181,28 @@ export default function MarketplaceHeader() {
               </Link>
             ))}
 
-            <Link
-              to={merchantHref()}
-              className={styles.mobileMerchant}
-              onClick={() => setMenuOpen(false)}
-            >
-              Become a Merchant
-            </Link>
+            {merchantHref ? (
+              <Link
+                to={merchantHref}
+                className={styles.mobileMerchant}
+                onClick={() => setMenuOpen(false)}
+              >
+                Become a Merchant
+              </Link>
+            ) : null}
 
             <div className={styles.mobileDivider} />
 
             {session ? (
               <>
                 <Link
-                  to={accountHref()}
+                  to={accountHref}
                   className={styles.mobileLink}
                   onClick={() => setMenuOpen(false)}
                 >
                   <User size={15} aria-hidden="true" style={{ marginRight: 8 }} />
-                  {displayName}
+                  {isSeller ? displayName : buyerOrdersContent.navLabel}
                 </Link>
-                {profile?.role !== 'seller' ? (
-                  <Link to="/orders" className={styles.mobileLink} onClick={() => setMenuOpen(false)}>
-                    {buyerOrdersContent.navLabel}
-                  </Link>
-                ) : null}
                 <button type="button" className={styles.mobileSignOut} onClick={handleSignOut}>
                   Sign out
                 </button>
