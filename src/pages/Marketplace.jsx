@@ -6,7 +6,6 @@ import { fetchMerchants, fetchStoreCategories, fetchMyFavourites, addFavourite, 
 import FilterBar from '../components/marketplace/FilterBar.jsx';
 import MerchantRow from '../components/marketplace/MerchantRow.jsx';
 import EmptyState from '../components/marketplace/EmptyState.jsx';
-import UnverifiedBanner from '../components/UnverifiedBanner/UnverifiedBanner.jsx';
 import styles from './Marketplace.module.css';
 
 function filterStores(stores, { q, location, category, store }) {
@@ -93,7 +92,6 @@ export default function Marketplace() {
 
   return (
     <main className={styles.page}>
-      <UnverifiedBanner />
       <div className={styles.container}>
         <div className={styles.topBar}>
           <FilterBar locations={locations} categories={categories} storeNames={storeNames} />

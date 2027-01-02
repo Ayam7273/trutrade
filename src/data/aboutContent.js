@@ -11,7 +11,7 @@ export const aboutMissionContent = {
   promises: [
     'Funds held until delivery is confirmed',
     'Disputes resolved by a neutral third party',
-    'Every transaction backed by verified users',
+    'Every seller reviewed before their store goes live',
   ],
 };
 

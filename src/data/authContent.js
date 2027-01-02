@@ -119,5 +119,5 @@ export const signUpContent = {
   confirmRequiredError: 'Please confirm your password.',
   confirmMatchError: 'Passwords do not match.',
   confirmTitle: 'Confirm your email',
-  confirmMessage: 'We’ve emailed you a confirmation link. Open it in this browser, and you’ll be signed in. Identity verification is a separate step you’ll do later from your account.',
+  confirmMessage: 'We’ve emailed you a confirmation link. Open it in this browser, and you’ll be signed in.',
 };

@@ -45,7 +45,7 @@ export const featuresContent = {
       id: 'marketplace',
       title: 'Marketplace Opportunities',
       description:
-        'Find & buy product - all backed by secure escrow, verified users, and fast payouts.',
+        'Find & buy product - all backed by secure escrow, verified sellers, and fast payouts.',
       icon: '/assets/icons/marketplace-opportunities.svg',
     },
   ],
